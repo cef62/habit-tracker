@@ -64,11 +64,13 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.room3.runtime)
     implementation(libs.sqlite.framework)
+    implementation(libs.glance.appwidget)
     ksp(libs.room3.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.glance.appwidget.testing)
     // The empty activity that Compose UI tests start in.
     debugImplementation(libs.compose.ui.test.manifest)
 }

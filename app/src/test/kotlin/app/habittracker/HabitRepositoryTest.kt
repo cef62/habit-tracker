@@ -81,6 +81,17 @@ class HabitRepositoryTest {
         }
 
     @Test
+    fun aTapAfterMidnightCountsForTheNewDay() =
+        runBlocking {
+            val id = repository.create("Water", null)
+            repository.add(id)
+            // No refresh: a widget that still shows yesterday's count.
+            now = at("2026-03-29T00:01")
+            repository.add(id)
+            assertEquals(1, count(id))
+        }
+
+    @Test
     fun theDayMovesByItselfAtMidnight() =
         runBlocking {
             // A clock that runs, starting just before the night the clocks change.

@@ -123,27 +123,30 @@ private fun TrackerCard(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(tracker.count.toString(), Modifier.alignByBaseline(), style = countStyle)
-                Column(Modifier.alignByBaseline()) {
-                    tracker.threshold?.let { threshold ->
+                // One line whatever the state: a second one would push the buttons down under a quick second tap.
+                tracker.threshold?.let { threshold ->
+                    val level = levelOf(tracker.count, threshold)
+                    val reached = stringResource(R.string.goal_reached)
+                    val (status, spoken) =
+                        when {
+                            threshold.direction == Direction.LIMIT && level == Level.PAST ->
+                                stringResource(R.string.over_limit, tracker.count - threshold.value) to null
+                            threshold.direction == Direction.GOAL && (level == Level.REACHED || level == Level.PAST) ->
+                                "✓" to reached
+                            else -> null to null
+                        }
+                    Text(
+                        stringResource(R.string.of_threshold, threshold.value),
+                        Modifier.alignByBaseline(),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    if (status != null) {
                         Text(
-                            stringResource(R.string.of_threshold, threshold.value),
+                            status,
+                            Modifier.alignByBaseline().semantics { spoken?.let { contentDescription = it } },
                             style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
                         )
-                        val level = levelOf(tracker.count, threshold)
-                        if (threshold.direction == Direction.LIMIT && level == Level.PAST) {
-                            Text(
-                                stringResource(R.string.over_limit, tracker.count - threshold.value),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                        }
-                        if (threshold.direction == Direction.GOAL && (level == Level.REACHED || level == Level.PAST)) {
-                            val reached = stringResource(R.string.goal_reached)
-                            Text(
-                                "✓",
-                                Modifier.semantics { contentDescription = reached },
-                                style = MaterialTheme.typography.headlineMedium,
-                            )
-                        }
                     }
                 }
             }

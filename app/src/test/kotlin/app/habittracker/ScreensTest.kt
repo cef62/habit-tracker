@@ -4,6 +4,7 @@ import android.os.Looper
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -96,6 +97,23 @@ class ScreensTest {
         awaitStored { trackers().single().count == 1 }
     }
 
+    // A status that added a line would move the button out from under a quick second tap.
+    @Test
+    fun theButtonsStayPutWhenTheThresholdIsCrossed() {
+        runBlocking {
+            repository.create("Water", Threshold(1, Direction.GOAL))
+            repository.create("Cigarettes", Threshold(1, Direction.LIMIT))
+        }
+        start()
+        awaitLabel("Add one to Cigarettes")
+
+        fun top(name: String) = compose.onNodeWithContentDescription("Add one to $name").getBoundsInRoot().top
+        val before = top("Water") to top("Cigarettes")
+        runBlocking { trackers().forEach { tracker -> repeat(2) { repository.add(tracker.id) } } }
+        await("+1 over")
+        assertEquals(before, top("Water") to top("Cigarettes"))
+    }
+
     @Test
     fun anInvalidThresholdBlocksSaving() {
         start()
@@ -151,6 +169,16 @@ class ScreensTest {
         awaitLabel("Bar chart, Week. Total 3, highest bar 2. Dashed line: the daily threshold, 8.")
         compose.onNodeWithText("6 months").performClick()
         awaitLabel("Bar chart, 6 months. Total 3, highest bar 3.")
+    }
+
+    @Test
+    fun aShownCountRestartsAfterMidnight() {
+        runBlocking { repository.add(repository.create("Water", null)) }
+        start()
+        await("1")
+        now = now.plusDays(1)
+        repository.refreshDay()
+        await("0")
     }
 
     @Test
