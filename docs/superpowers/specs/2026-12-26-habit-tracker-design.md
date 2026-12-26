@@ -20,6 +20,7 @@ approved the same day (step 3).
   the title and the buttons, unless it fits beside the list.
 - **Colours:** six palettes from one colour to many, and palettes of one's own made from a background, a limit and a goal
   colour. The widgets use the app's palette or one of their own. Shades are adjusted so text stays readable.
+- **Font:** Rubik in the app. The widgets keep the phone's font, since a home screen does not load fonts from an app.
 - **History:** day by hour, week and month by day, 6 months by week, for one tracker.
 - **Widget:** one tracker per widget, chosen when it is placed. It fills from the bottom as its
   threshold is used. Three tap zones: add (the count and

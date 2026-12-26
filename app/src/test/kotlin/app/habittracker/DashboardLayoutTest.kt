@@ -1,8 +1,10 @@
 package app.habittracker
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -16,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -29,9 +32,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontListFontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -41,6 +47,7 @@ import app.habittracker.domain.Threshold
 import app.habittracker.ui.DEFAULT_PALETTE
 import app.habittracker.ui.Dashboard
 import app.habittracker.ui.HabitTheme
+import app.habittracker.ui.TrackerForm
 import app.habittracker.ui.statusOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -145,6 +152,46 @@ class DashboardLayoutTest {
         scale = 1f
         compose.waitForIdle()
         assertEquals(10, layoutOf("Cigarettes").getLineEnd(0, visibleEnd = true))
+    }
+
+    private fun assertEveryTextHasTheAppsFont(atLeast: Int) {
+        val texts = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), true)
+        val fonts =
+            texts.fetchSemanticsNodes().map { node ->
+                val layouts = mutableListOf<TextLayoutResult>()
+                node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+                layouts.single().layoutInput.let { it.text.text to it.style.fontFamily }
+            }
+        assertTrue("$fonts", fonts.size >= atLeast && fonts.all { (_, font) -> font is FontListFontFamily })
+    }
+
+    // A text style made from scratch would silently fall back to the phone's font.
+    @Test
+    fun everyTextOfTheDashboardHasTheAppsFont() {
+        compose.setContent {
+            Shown(listOf(TrackerToday(1, "Water", Threshold(10, Direction.LIMIT), 9)), selected = 1)
+        }
+        assertEveryTextHasTheAppsFont(atLeast = 8)
+    }
+
+    @Test
+    fun everyTextOfTheFormHasTheAppsFont() {
+        val tracker = TrackerToday(1, "Water", Threshold(10, Direction.LIMIT), 9)
+        compose.setContent { HabitTheme(DEFAULT_PALETTE) { TrackerForm(tracker, {}, { _, _ -> }, {}) } }
+        assertEveryTextHasTheAppsFont(atLeast = 8)
+    }
+
+    // One file holds every weight, so a lost setting would draw them all alike.
+    @Test
+    fun theFontsWeightsDiffer() {
+        val weights = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold)
+        compose.setContent {
+            HabitTheme(DEFAULT_PALETTE) {
+                Column { weights.forEach { Text("Cigarettes ${it.weight}00", fontSize = 40.sp, fontWeight = it) } }
+            }
+        }
+        val widths = weights.map { layoutOf("Cigarettes ${it.weight}00").getBoundingBox(9).right }
+        assertEquals("$widths", 3, widths.toSet().size)
     }
 
     private val many = (1..20L).map { TrackerToday(it, "Tracker $it", null, 1) }
