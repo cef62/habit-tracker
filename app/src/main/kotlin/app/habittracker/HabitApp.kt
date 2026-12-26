@@ -5,6 +5,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.habittracker.data.HabitDb
 import app.habittracker.data.HabitRepository
+import app.habittracker.data.Settings
 import app.habittracker.widget.CounterWidgets
 import app.habittracker.widget.MidnightReceiver
 import kotlinx.coroutines.MainScope
@@ -33,4 +34,5 @@ class HabitApp : Application() {
                 .build()
         HabitRepository(db, clock = { clock() }, onChange = { CounterWidgets.updateAll(this) })
     }
+    val settings by lazy { Settings(this) { scope.launch { CounterWidgets.updateAll(this@HabitApp) } } }
 }

@@ -12,7 +12,7 @@ data class LevelColors(
     val content: Color,
 )
 
-private class Palette(
+private class OldPalette(
     val plain: LevelColors,
     val far: LevelColors,
     val near: LevelColors,
@@ -27,7 +27,7 @@ private fun colors(
 ) = LevelColors(Color(container), Color(content))
 
 private val light =
-    Palette(
+    OldPalette(
         plain = colors(0xFFE4E9E7, 0xFF17201E),
         far = colors(0xFFD3EFD8, 0xFF0F3D1C),
         near = colors(0xFFFFDF9E, 0xFF3D2A00),
@@ -37,7 +37,7 @@ private val light =
     )
 
 private val dark =
-    Palette(
+    OldPalette(
         plain = colors(0xFF252C2A, 0xFFE3E8E6),
         far = colors(0xFF143D23, 0xFFC6F0CF),
         near = colors(0xFF4A3600, 0xFFFFE2A8),
