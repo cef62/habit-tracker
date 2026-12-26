@@ -11,10 +11,13 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
 import app.habittracker.data.TrackerToday
 import app.habittracker.domain.Direction
 import app.habittracker.domain.Threshold
+import app.habittracker.ui.levelColors
 import app.habittracker.widget.CounterWidgetReceiver
 import app.habittracker.widget.CounterWidgets
 import app.habittracker.widget.MidnightReceiver
@@ -24,6 +27,7 @@ import app.habittracker.widget.configureIntent
 import app.habittracker.widget.openIntent
 import app.habittracker.widget.sizedViews
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -38,8 +42,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import java.time.Duration
 import java.time.ZonedDateTime
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class)
 class WidgetTest {
@@ -101,6 +109,71 @@ class WidgetTest {
             Thread.sleep(10)
         }
         assertTrue("20" in texts(manager.getViewFor(41)))
+    }
+
+    // Without this a slow refresh could draw the count it read before a later one.
+    @Test
+    fun aRefreshWaitsForTheOneBeforeIt() {
+        bind(43)
+        CounterWidgets.choose(app, 43, create("Water"))
+        repeat(10) { idle() }
+        val reads = AtomicInteger()
+        val gate = CountDownLatch(1)
+        // Each read of the tracker asks the clock once, so the first one can be held open here.
+        app.clock = {
+            if (reads.incrementAndGet() == 1) gate.await(10, TimeUnit.SECONDS)
+            ZonedDateTime.now()
+        }
+        val first = app.scope.launch { CounterWidgets.updateAll(app) }
+        waitFor { reads.get() == 1 }
+        val second = app.scope.launch { CounterWidgets.updateAll(app) }
+        repeat(30) {
+            idle()
+            Thread.sleep(10)
+        }
+        val whileHeld = reads.get()
+        gate.countDown()
+        waitFor { first.isCompleted && second.isCompleted }
+        assertEquals(1, whileHeld)
+        assertEquals(2, reads.get())
+    }
+
+    @Test
+    fun theWidgetHasItsDayAndNightColours() = assertColours()
+
+    @Test
+    @Config(sdk = [30])
+    fun anOlderPhoneHasThemToo() = assertColours()
+
+    private fun assertColours() {
+        for (night in listOf(false, true)) {
+            RuntimeEnvironment.setQualifiers(if (night) "+night" else "+notnight")
+            val widget = hosted(180f, 180f, TrackerToday(1, "Water", Threshold(4, Direction.LIMIT), 7))
+            val expected = levelColors(7, Threshold(4, Direction.LIMIT), night)
+            val count = widget.view.findViewById<TextView>(R.id.count)
+            val shape = widget.view.findViewById<ImageView>(R.id.shape)
+            assertEquals("night $night", expected.content.toArgb(), count.currentTextColor)
+            assertEquals(
+                "night $night",
+                expected.container.toArgb(),
+                ReflectionHelpers.callInstanceMethod<Int>(shape.colorFilter, "getColor"),
+            )
+        }
+    }
+
+    // A restore gives new ids, which can be the old ids of other widgets.
+    @Test
+    fun aRestoredWidgetKeepsItsTracker() {
+        CounterWidgets.choose(app, 5, 50)
+        CounterWidgets.choose(app, 6, 60)
+        CounterWidgetReceiver().onReceive(
+            app,
+            Intent(AppWidgetManager.ACTION_APPWIDGET_RESTORED)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_OLD_IDS, intArrayOf(5, 6))
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(6, 7)),
+        )
+        val prefs = app.getSharedPreferences("widgets", 0)
+        assertEquals(mapOf("6" to 50L, "7" to 60L), prefs.all.filterKeys { it in setOf("5", "6", "7") })
     }
 
     @Test
@@ -196,25 +269,26 @@ class WidgetTest {
     // Before Android 12 there is one frame per orientation, chosen from the launcher's options.
     @Test
     @Config(sdk = [30])
-    fun anOlderPhoneDrawsTheSizeItsLauncherReports() {
+    fun anOlderPhoneDrawsEachOrientationItsOwnSize() {
         bind(42)
         CounterWidgets.choose(app, 42, create("Water"))
-        val manager = AppWidgetManager.getInstance(app)
+        // Narrow and tall in portrait, wide and low in landscape.
+        val options = Bundle()
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 200)
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 300)
+        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 60)
+        AppWidgetManager.getInstance(app).updateAppWidgetOptions(42, options)
 
-        fun resize(height: Int): HostedWidget {
-            val options = Bundle()
-            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
-            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 180)
-            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, height)
-            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, height)
-            manager.updateAppWidgetOptions(42, options)
-            val widget = HostedWidget(app, 180f, height.toFloat())
-            widget.update(runBlocking { CounterWidgets.views(app, 42) })
-            return widget
-        }
         // Only the tall layout has this view.
-        assertNotNull(resize(180).view.findViewById<View>(R.id.balance))
-        assertNull(resize(60).view.findViewById<View>(R.id.balance))
+        fun isTall(orientation: String): Boolean {
+            RuntimeEnvironment.setQualifiers(orientation)
+            val widget = HostedWidget(app, 180f, 200f)
+            widget.update(runBlocking { CounterWidgets.views(app, 42) })
+            return widget.view.findViewById<View>(R.id.balance) != null
+        }
+        assertTrue(isTall("+port"))
+        assertFalse(isTall("+land"))
     }
 
     private fun config(appWidgetId: Int) =

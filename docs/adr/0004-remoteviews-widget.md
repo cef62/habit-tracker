@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-26
 - Step: 1
+- Supersedes: 0002 (only the choice of Glance for the widget)
 
 ## Context
 

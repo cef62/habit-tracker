@@ -36,6 +36,22 @@ object CounterWidgets {
         appWidgetIds: IntArray,
     ) = choices(context).edit().apply { appWidgetIds.forEach { remove("$it") } }.apply()
 
+    // All read before any write, since a new id can be the old id of another widget.
+    fun move(
+        context: Context,
+        oldIds: IntArray,
+        newIds: IntArray,
+    ) {
+        val choices = choices(context)
+        val trackers = oldIds.map { choices.getLong("$it", 0) }
+        choices
+            .edit()
+            .apply {
+                oldIds.forEach { remove("$it") }
+                newIds.zip(trackers).forEach { (id, tracker) -> if (tracker != 0L) putLong("$id", tracker) }
+            }.apply()
+    }
+
     // Reading and drawing are one step under the lock, so an older count never lands after a newer one. All of it
     // stays off the main thread, which a caller may be blocking.
     suspend fun updateAll(context: Context) =
@@ -97,6 +113,13 @@ open class CounterWidgetProvider : AppWidgetProvider() {
         context: Context,
         appWidgetIds: IntArray,
     ) = CounterWidgets.forget(context, appWidgetIds)
+
+    // onUpdate follows with the new ids and draws them.
+    override fun onRestored(
+        context: Context,
+        oldWidgetIds: IntArray,
+        newWidgetIds: IntArray,
+    ) = CounterWidgets.move(context, oldWidgetIds, newWidgetIds)
 }
 
 class CounterWidgetReceiver : CounterWidgetProvider()

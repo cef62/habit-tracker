@@ -29,7 +29,6 @@ import app.habittracker.ui.levelColors
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -44,6 +43,7 @@ import java.time.ZonedDateTime
 class ScreensTest {
     @get:Rule val compose = createComposeRule()
 
+    // Never closed: a flow still collected would fail on the closed pool.
     private val db =
         Room
             .inMemoryDatabaseBuilder<HabitDb>(RuntimeEnvironment.getApplication())
@@ -51,9 +51,6 @@ class ScreensTest {
             .build()
     private var now = ZonedDateTime.parse("2026-12-26T12:00:00+01:00[Europe/Rome]")
     private val repository = HabitRepository(db, { now }, {})
-
-    @After
-    fun close() = db.close()
 
     private fun start() = compose.setContent { HabitTrackerApp(repository, MainScope()) }
 

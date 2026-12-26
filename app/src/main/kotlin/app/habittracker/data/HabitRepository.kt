@@ -7,6 +7,7 @@ import app.habittracker.domain.Threshold
 import app.habittracker.domain.bars
 import app.habittracker.domain.firstDay
 import app.habittracker.domain.nextMidnight
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -16,6 +17,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -35,6 +39,9 @@ class HabitRepository(
 ) {
     private val dao = db.dao()
     private val refreshes = MutableStateFlow(0)
+
+    // Fair: writes go through in the order they asked.
+    private val writes = Mutex()
 
     private val today: Flow<LocalDate> =
         refreshes
@@ -91,7 +98,11 @@ class HabitRepository(
 
     fun refreshDay() = refreshes.update { it + 1 }
 
-    private suspend fun <T> write(block: suspend () -> T): T = block().also { onChange() }
+    // Room picks a thread for each write: without this a minus could be saved before the plus sent ahead of it.
+    // Unconfined starts at once, so the order is kept, and the lock is released without going back to the caller's
+    // thread: a caller blocking the main thread would otherwise wait for a lock that only the main thread can free.
+    private suspend fun <T> write(block: suspend () -> T): T =
+        withContext(Dispatchers.Unconfined) { writes.withLock { block() } }.also { onChange() }
 
     private fun TrackerRow.toToday() =
         TrackerToday(

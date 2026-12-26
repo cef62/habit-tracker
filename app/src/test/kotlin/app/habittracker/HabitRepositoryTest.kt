@@ -12,11 +12,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.produceIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -32,6 +33,8 @@ class HabitRepositoryTest {
     private val zone = ZoneId.of("Europe/Rome")
     private var now = at("2026-03-28T23:00")
     private var changes = 0
+
+    // Never closed: a flow still collected would fail on the closed pool.
     private val db =
         Room
             .inMemoryDatabaseBuilder<HabitDb>(RuntimeEnvironment.getApplication())
@@ -43,15 +46,26 @@ class HabitRepositoryTest {
 
     private suspend fun count(id: Long) = repository.tracker(id).first()?.count
 
-    @After
-    fun close() = db.close()
-
     @Test
     fun noConcurrentTapIsLost() =
         runBlocking {
             val id = repository.create("Water", null)
             (1..50).map { async(Dispatchers.Default) { repository.add(id) } }.awaitAll()
             assertEquals(50, count(id))
+        }
+
+    // A minus saved before its plus finds nothing to remove, and the pair leaves one behind.
+    @Test
+    fun tapsAreSavedInTheOrderTheyAreSent() =
+        runBlocking {
+            val id = repository.create("Water", null)
+            repeat(200) {
+                coroutineScope {
+                    launch { repository.add(id) }
+                    launch { repository.removeLast(id) }
+                }
+                assertEquals("pair $it", 0, count(id))
+            }
         }
 
     @Test
