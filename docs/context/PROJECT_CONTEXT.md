@@ -10,24 +10,51 @@ An Android app that counts how often a habit is repeated each day. The first use
 - A threshold is a limit to stay under (worse as you get nearer) or a goal to reach (better as you get nearer). The
   counter changes visually when it is far from, near or past the threshold.
 - History of one tracker over day, week, month and 6 months.
-- A home screen widget shows one tracker, and a tap adds one. Removing one is possible only in the app.
+- A home screen widget shows one tracker. It adds one, removes today's latest, or opens the tracker in the app. The
+  picker offers it at 2 x 2 and at 3 x 1; the layout follows the size.
 - Android only, installed over adb or from an APK on a few phones. No store release.
 
 ## Status
 
-The agent and git setup is in place (ADR 0001). The stack is not decided and there is no app code.
+The first version has the dashboard, counters with limits and goals, history and the widget. The design is in
+`docs/superpowers/specs/`, the plan in `docs/superpowers/plans/`.
+
+## Code
+
+One module, `:app`, package and application id `app.habittracker`. minSdk 26, targetSdk 36, compileSdk 37.1.
+
+| Package | What lives there |
+|---|---|
+| `domain/` | Pure logic: thresholds and levels, history ranges and bars, the next local midnight |
+| `data/` | Room 3 database and `HabitRepository`, the only way to read or change counts. Schema in `app/schemas/` |
+| `ui/` | Compose screens. `LevelColors.kt` holds the colour rule that the app and the widget share |
+| `widget/` | RemoteViews widget, its tap receiver, configuration activity and the midnight refresh |
+
+`HabitApp` holds the one repository. Every write updates all widgets, and so does starting the app. Both widget
+receivers draw the same widget (`CounterWidgets`). An update must never add or remove a view, or a press in progress is
+lost (ADR 0004). Widget tests must let time pass on the main looper (`idleFor`), and use `HostedWidget`, the
+framework's own host: Robolectric's picks no size.
 
 ## Commands
 
 | Task | Command |
 |---|---|
 | Quality gate (before every finishing commit) | `scripts/gate.sh` → must end with `GATE OK` |
+| Tests only | `./gradlew testDebugUnitTest` |
+| Format Kotlin | `./gradlew ktlintFormat` |
+| Debug APK | `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk` |
+| Install on a phone (USB debugging on) | `./gradlew installDebug` |
 | Docs and retro shape | `scripts/check-docs.sh` |
 
-`.github/workflows/pr-retro.yml` checks the docs shape and fails a PR whose body has no `## Retro` section.
+`.github/workflows/ci.yml` runs the gate on every PR. `.github/workflows/pr-retro.yml` checks the docs shape and fails a PR whose body has no `## Retro` section.
 
 ## Conventions
 
+- A tap is stored with its local day and hour, so a later time zone change does not move it.
+- A schema change needs a new database version and a migration: phones hold data. Stage `app/schemas` before the gate.
+- Tests run on Robolectric with SDK 34, because later SDKs need Java 21.
+- APKs for phones are built on the owner's Mac. They are signed with its `~/.android/debug.keystore`; an APK signed with
+  another key does not install over them, and uninstalling deletes the data. Keep a backup of that file.
 - GitHub Actions pinned by commit SHA with the version in a comment.
 - Agent rules: `AGENTS.md` (mirrored for other tools in `.github/` and `.opencode/`). Process:
   `CONTRIBUTING.md`.
@@ -35,4 +62,4 @@ The agent and git setup is in place (ADR 0001). The stack is not decided and the
 ## Environment quirks
 
 - The owner's Mac has JDK 17 and the Android SDK from Homebrew in `/opt/homebrew/share/android-commandlinetools`
-  (platforms 34 to 37.0, no emulator). `JAVA_HOME` and `ANDROID_HOME` are not set, and `java` is not on the PATH.
+  (platforms 34 to 37.1, no emulator). `JAVA_HOME` and `ANDROID_HOME` are not set, and `java` is not on the PATH, so export both first (README).

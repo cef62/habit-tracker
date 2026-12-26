@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Habit tracker</string>
+
+    <string name="today">Today</string>
+    <string name="new_tracker">New tracker</string>
+    <string name="empty_title">Nothing to count yet</string>
+    <string name="empty_body">Create a tracker for something you want to do less, or more, each day.</string>
+    <string name="create_tracker">Create tracker</string>
+    <string name="of_threshold">of %d</string>
+    <string name="over_limit">+%d over</string>
+    <string name="goal_reached">Goal reached</string>
+    <string name="add_one">Add one to %s</string>
+    <string name="remove_one">Remove one from %s</string>
+    <string name="show_history">Show history</string>
+
+    <string name="edit_tracker">Edit tracker</string>
+    <string name="title">Title</string>
+    <string name="threshold">Daily threshold (optional)</string>
+    <string name="threshold_error">Use a whole number from 1 to 9999, or leave it empty.</string>
+    <string name="limit">Limit: stay under it</string>
+    <string name="goal">Goal: reach it</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete tracker</string>
+    <string name="delete_title">Delete this tracker?</string>
+    <string name="delete_body">Its whole history is deleted too. This cannot be undone.</string>
+    <string name="confirm_delete">Delete</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="back">Back</string>
+    <string name="edit">Edit</string>
+
+    <string name="range_day">Day</string>
+    <string name="range_week">Week</string>
+    <string name="range_month">Month</string>
+    <string name="range_six_months">6 months</string>
+    <string name="total">Total %d</string>
+    <string name="daily_average">%.1f a day on average</string>
+    <string name="highest">Highest bar: %d</string>
+    <string name="threshold_line">Dashed line: the daily threshold, %d.</string>
+    <string name="chart_summary">Bar chart, %1$s. Total %2$d, highest bar %3$d.</string>
+
+    <string name="minus" translatable="false">−</string>
+    <string name="widget_label">Counter</string>
+    <string name="widget_description">A large counter for one tracker, with add and remove.</string>
+    <string name="small_widget_label">Counter, one row</string>
+    <string name="small_widget_description">A slim counter for one tracker that fits in a single row.</string>
+    <string name="open_tracker">Open %s</string>
+    <string name="nothing_to_remove">Nothing to remove from %s</string>
+    <string name="choose_tracker">Choose a tracker</string>
+    <string name="no_trackers">Create a tracker first, then choose it here.</string>
+    <string name="open_app">Open Habit tracker</string>
+</resources>
