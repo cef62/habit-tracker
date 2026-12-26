@@ -3,6 +3,7 @@
     <string name="app_name">Habit tracker</string>
 
     <string name="today">Today</string>
+    <string name="today_plain">today</string>
     <string name="new_tracker">New tracker</string>
     <string name="empty_title">Nothing to count yet</string>
     <string name="empty_body">Create a tracker for something you want to do less, or more, each day.</string>
@@ -14,17 +15,20 @@
     <string name="to_go">%d to go</string>
     <string name="reached">Reached</string>
     <string name="extra">+%d extra</string>
-    <string name="goal_reached">Goal reached</string>
     <string name="add_one">Add one to %s</string>
     <string name="remove_one">Remove one from %s</string>
-    <string name="show_history">Show history</string>
+    <string name="show_history">Show the history of %s</string>
+    <string name="close_card">Close the card</string>
 
     <string name="edit_tracker">Edit tracker</string>
-    <string name="title">Title</string>
+    <string name="title">What do you want to count?</string>
     <string name="threshold">Daily threshold (optional)</string>
+    <string name="threshold_help">Leave it empty for a plain counter.</string>
     <string name="threshold_error">Use a whole number from 1 to 9999, or leave it empty.</string>
-    <string name="limit">Limit: stay under it</string>
-    <string name="goal">Goal: reach it</string>
+    <string name="limit">Limit</string>
+    <string name="limit_help">Stay under it</string>
+    <string name="goal">Goal</string>
+    <string name="goal_help">Reach it</string>
     <string name="save">Save</string>
     <string name="delete">Delete tracker</string>
     <string name="delete_title">Delete this tracker?</string>
@@ -39,11 +43,42 @@
     <string name="range_week">Week</string>
     <string name="range_month">Month</string>
     <string name="range_six_months">6 months</string>
-    <string name="total">Total %d</string>
+    <string name="by_hour">by hour</string>
+    <string name="last_week">in the last 7 days</string>
+    <string name="last_month">in the last 30 days</string>
+    <string name="last_six_months">in the last 26 weeks</string>
     <string name="daily_average">%.1f a day on average</string>
-    <string name="highest">Highest bar: %d</string>
     <string name="threshold_line">Dashed line: the daily threshold, %d.</string>
     <string name="chart_summary">Bar chart, %1$s. Total %2$d, highest bar %3$d.</string>
+
+    <string name="colours">Colours</string>
+    <string name="sample_limit">Cigarettes</string>
+    <string name="sample_goal">Water</string>
+    <string name="same_colours">Use the same colours for widgets</string>
+    <string name="for_app">App</string>
+    <string name="for_widgets">Widgets</string>
+    <string name="create_palette">Create a palette</string>
+    <string name="edit_palette">Edit %s</string>
+    <string name="your_palette">Your palette</string>
+    <string name="my_palette">My palette</string>
+    <string name="palette_name">Name</string>
+    <string name="background">Background</string>
+    <string name="background_help">a light tint</string>
+    <string name="limits">Limits</string>
+    <string name="limits_help">stronger as you get nearer</string>
+    <string name="goals">Goals</string>
+    <string name="goals_help">fuller as you get nearer</string>
+    <string name="hue">%s, hue</string>
+    <string name="palette_note">The lighter and darker shades are made from your three colours, and adjusted so the text stays readable.</string>
+    <string name="save_and_use">Save and use</string>
+    <string name="grey">Grey</string>
+    <string name="red">Red</string>
+    <string name="orange">Orange</string>
+    <string name="yellow">Yellow</string>
+    <string name="green">Green</string>
+    <string name="teal">Teal</string>
+    <string name="blue">Blue</string>
+    <string name="purple">Purple</string>
 
     <string name="widget_label">Counter</string>
     <string name="widget_description">A large counter for one tracker, with add and remove.</string>
@@ -51,7 +86,6 @@
     <string name="small_widget_description">A slim counter for one tracker that fits in a single row.</string>
     <string name="open_tracker">Open %s</string>
     <string name="nothing_to_remove">Nothing to remove from %s</string>
-    <string name="widget_today">today</string>
     <string name="choose_tracker">Choose a tracker</string>
     <string name="no_trackers">Create a tracker first, then choose it here.</string>
     <string name="open_app">Open Habit tracker</string>

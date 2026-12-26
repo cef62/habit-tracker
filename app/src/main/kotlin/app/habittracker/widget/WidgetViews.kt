@@ -17,6 +17,7 @@ import app.habittracker.MainActivity
 import app.habittracker.R
 import app.habittracker.data.TrackerToday
 import app.habittracker.domain.goalReached
+import app.habittracker.ui.Palette
 import app.habittracker.ui.StateColors
 import app.habittracker.ui.shades
 import app.habittracker.ui.statusOf
@@ -83,6 +84,18 @@ private fun optionSizes(
         )
 }
 
+/** A widget of [width] by [height] dp in [palette], for the app to show. It belongs to no placed widget. */
+internal fun previewViews(
+    context: Context,
+    tracker: TrackerToday,
+    palette: Palette,
+    width: Float,
+    height: Float,
+): RemoteViews {
+    fun state(dark: Boolean) = palette.shades(dark).of(tracker.count, tracker.threshold)
+    return widgetViews(context, 0, tracker, SizeF(width, height), state(dark = false), state(dark = true))
+}
+
 /** One frame of one widget at one size. A null tracker asks to choose one. */
 private fun widgetViews(
     context: Context,
@@ -144,7 +157,7 @@ private fun widgetViews(
     text(R.id.title, tracker.title)
     text(R.id.of, of.orEmpty())
     views.setViewVisibility(R.id.of, if (of == null) View.GONE else View.VISIBLE)
-    val shown = status ?: context.getString(R.string.widget_today)
+    val shown = status ?: context.getString(R.string.today_plain)
     text(R.id.status, if (tick) "✓ $shown" else shown)
 
     views.setContentDescription(

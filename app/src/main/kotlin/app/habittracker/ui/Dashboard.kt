@@ -1,203 +1,447 @@
 package app.habittracker.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.habittracker.R
 import app.habittracker.data.TrackerToday
-import app.habittracker.domain.goalReached
-import app.habittracker.domain.overLimit
 
-// Tabular digits keep the count from shifting sideways as it changes.
-private val countStyle =
-    TextStyle(fontSize = 88.sp, lineHeight = 96.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+/** How much of its threshold a tracker has used, from 0 to 1. Nothing without a threshold. */
+internal val TrackerToday.part: Float
+    get() = threshold?.let { (count.toFloat() / it.value).coerceAtMost(1f) } ?: 0f
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** "of 8, 3 to go", or "today" for a plain counter. */
+@Composable
+internal fun TrackerToday.line(): String {
+    val threshold = threshold ?: return stringResource(R.string.today_plain)
+    return stringResource(R.string.of_threshold, threshold.value) + ", " +
+        statusOf(LocalResources.current, count, threshold)
+}
+
 @Composable
 fun Dashboard(
     trackers: List<TrackerToday>?,
+    selected: Long?,
+    onSelect: (Long?) -> Unit,
     onCreate: () -> Unit,
     onOpen: (Long) -> Unit,
     onAdd: (Long) -> Unit,
     onRemove: (Long) -> Unit,
+    onColours: () -> Unit,
 ) {
-    Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.today)) }) },
-        floatingActionButton = {
-            if (!trackers.isNullOrEmpty()) {
-                ExtendedFloatingActionButton(onClick = onCreate) { Text(stringResource(R.string.new_tracker)) }
-            }
-        },
-    ) { padding ->
-        when {
-            // Still loading: showing the empty state now would flash it on every start.
-            trackers == null -> Unit
-            trackers.isEmpty() ->
-                Column(
-                    // Centred while it fits, and scrollable when large text or landscape make it taller.
-                    Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(32.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.headlineSmall)
-                    Text(stringResource(R.string.empty_body), textAlign = TextAlign.Center)
-                    Button(onClick = onCreate) { Text(stringResource(R.string.create_tracker)) }
-                }
+    when {
+        // Still loading: showing the empty state now would flash it on every start.
+        trackers == null -> Unit
+        trackers.isEmpty() ->
+            Invitation(
+                stringResource(R.string.empty_body),
+                stringResource(R.string.create_tracker),
+                onCreate,
+            )
 
-            else ->
-                LazyColumn(
-                    Modifier.fillMaxSize().padding(padding),
-                    // Bottom room so the last card can scroll above the floating button.
-                    contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(trackers, key = { it.id }) { tracker ->
-                        TrackerCard(tracker, onOpen, onAdd, onRemove)
+        else ->
+            BoxWithConstraints(
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+            ) {
+                val card = trackers.firstOrNull { it.id == selected }
+                // In landscape a card at the bottom would leave no room for the list.
+                val beside = maxWidth > maxHeight && maxHeight < 560.dp
+                val height = maxHeight
+                val list: @Composable (Modifier) -> Unit = { modifier ->
+                    Trackers(trackers, selected, onSelect, onCreate, onAdd, onRemove, onColours, modifier)
+                }
+                if (beside) {
+                    Row(Modifier.fillMaxSize()) {
+                        list(Modifier.weight(1f))
+                        card?.let {
+                            TrackerCard(
+                                it,
+                                height,
+                                onSelect,
+                                onOpen,
+                                onAdd,
+                                onRemove,
+                                Modifier.weight(1f).fillMaxHeight(),
+                                beside = true,
+                            )
+                        }
+                    }
+                } else {
+                    Column(Modifier.fillMaxSize()) {
+                        list(Modifier.weight(1f))
+                        card?.let {
+                            TrackerCard(
+                                it,
+                                height,
+                                onSelect,
+                                onOpen,
+                                onAdd,
+                                onRemove,
+                                Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
                 }
+            }
+    }
+}
+
+/** What a screen without any tracker shows. */
+@Composable
+internal fun Invitation(
+    body: String,
+    action: String,
+    onAction: () -> Unit,
+) = Column(
+    // At the bottom while it fits, and scrollable when large text or landscape make it taller.
+    Modifier
+        .fillMaxSize()
+        .safeDrawingPadding()
+        .verticalScroll(rememberScrollState(), reverseScrolling = true)
+        .padding(horizontal = 24.dp, vertical = 32.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
+) {
+    Text(
+        stringResource(R.string.empty_title),
+        Modifier.semantics { heading() },
+        fontSize = 44.sp,
+        lineHeight = 48.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.02).em,
+    )
+    Text(body, color = LocalShades.current.muted, fontSize = 19.sp, lineHeight = 27.sp)
+    MainButton(action, onAction, Modifier.padding(top = 16.dp).heightIn(min = 112.dp))
+}
+
+@Composable
+private fun Trackers(
+    trackers: List<TrackerToday>,
+    selected: Long?,
+    onSelect: (Long?) -> Unit,
+    onCreate: () -> Unit,
+    onAdd: (Long) -> Unit,
+    onRemove: (Long) -> Unit,
+    onColours: () -> Unit,
+    modifier: Modifier,
+) {
+    val list = rememberLazyListState()
+    // The card takes room from the list, which could hide the row just selected. Only a new selection scrolls, or the
+    // remembered one at the start: coming back to this screen keeps its place.
+    var shown by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(selected) {
+        if (selected == shown) return@LaunchedEffect
+        shown = selected
+        val index = trackers.indexOfFirst { it.id == selected }
+        if (index < 0) return@LaunchedEffect
+        // The list has its new height only after the next layout.
+        repeat(2) { withFrameNanos {} }
+        val row = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+        val end = list.layoutInfo.viewportEndOffset - list.layoutInfo.afterContentPadding
+        if (row == null || row.offset < 0 || row.offset + row.size > end) list.animateScrollToItem(index)
+    }
+    Column(modifier.statusBarsPadding()) {
+        // Large text moves the actions to a line of their own.
+        FlowRow(
+            Modifier.fillMaxWidth().padding(start = 24.dp, top = 12.dp, end = 16.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.today),
+                Modifier.semantics { heading() },
+                fontSize = 28.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                IconButton(Icons.colours, stringResource(R.string.colours), onColours, Modifier.size(48.dp))
+                TextAction(stringResource(R.string.new_tracker), onCreate)
+            }
+        }
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            state = list,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            itemsIndexed(trackers, key = { _, it -> it.id }) { i, tracker ->
+                val last = selected == null && i == trackers.lastIndex
+                TrackerRow(
+                    tracker,
+                    tracker.id == selected,
+                    onSelect,
+                    onAdd,
+                    onRemove,
+                    if (last) Modifier.navigationBarsPadding() else Modifier,
+                )
+            }
         }
     }
 }
 
+@Composable
+private fun TrackerRow(
+    tracker: TrackerToday,
+    selected: Boolean,
+    onSelect: (Long?) -> Unit,
+    onAdd: (Long) -> Unit,
+    onRemove: (Long) -> Unit,
+    modifier: Modifier,
+) {
+    val shades = LocalShades.current
+    val colors = shades.of(tracker.count, tracker.threshold)
+    val part by animateFloatAsState(tracker.part)
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(shades.card)
+            .drawBehind {
+                val width = size.width * part
+                val left =
+                    if (layoutDirection ==
+                        LayoutDirection.Rtl
+                    ) {
+                        size.width - width
+                    } else {
+                        0f
+                    }
+                drawRect(colors.gauge, Offset(left, 0f), Size(width, size.height))
+            }.then(if (selected) Modifier.border(2.5.dp, shades.ink, shape) else Modifier)
+            .heightIn(min = 84.dp)
+            .padding(end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            Modifier
+                .weight(1f)
+                .selectable(selected, role = Role.Button) { onSelect(if (selected) null else tracker.id) }
+                .heightIn(min = 84.dp)
+                .padding(start = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TrackerSummary(tracker.count, tracker.title, tracker.line(), colors)
+        }
+        IconButton(
+            Icons.minus,
+            stringResource(R.string.remove_one, tracker.title),
+            { onRemove(tracker.id) },
+            Modifier.size(48.dp, 64.dp),
+            enabled = tracker.count > 0,
+            iconSize = 22.dp,
+        )
+        IconButton(
+            Icons.plus,
+            stringResource(R.string.add_one, tracker.title),
+            { onAdd(tracker.id) },
+            Modifier.size(64.dp),
+            iconSize = 26.dp,
+            container = shades.ink,
+            tint = shades.card,
+        )
+    }
+}
+
+/** The selected tracker, large. Every part has a fixed height, so the buttons never move as the count changes. */
 @Composable
 private fun TrackerCard(
     tracker: TrackerToday,
+    screenHeight: Dp,
+    onSelect: (Long?) -> Unit,
     onOpen: (Long) -> Unit,
     onAdd: (Long) -> Unit,
     onRemove: (Long) -> Unit,
+    modifier: Modifier,
+    beside: Boolean = false,
 ) {
-    val colors = levelColors(tracker.count, tracker.threshold, isSystemInDarkTheme())
-    val showHistory = stringResource(R.string.show_history)
-    val add = stringResource(R.string.add_one, tracker.title)
-    val remove = stringResource(R.string.remove_one, tracker.title)
-    Card(
-        onClick = { onOpen(tracker.id) },
-        modifier =
-            Modifier.fillMaxWidth().semantics {
-                onClick(label = showHistory, action = null)
-            },
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.container, contentColor = colors.content),
-    ) {
-        Column(Modifier.padding(20.dp)) {
-            Text(
-                tracker.title,
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            // A fixed height, and the count shrinks to the room left: the buttons below never move.
-            Row(
-                Modifier.height(with(LocalDensity.current) { countStyle.lineHeight.toDp() }),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    tracker.count.toString(),
-                    Modifier.weight(1f, fill = false).alignByBaseline(),
-                    style = countStyle,
-                    maxLines = 1,
-                    softWrap = false,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = countStyle.fontSize),
-                )
-                tracker.threshold?.let { threshold ->
+    val colors = LocalShades.current.of(tracker.count, tracker.threshold)
+    val large = screenHeight >= 760.dp
+    val numberHeight = if (large) 148.dp else 84.dp
+    val buttonHeight = if (large) 112.dp else 72.dp
+    val part by animateFloatAsState(tracker.part)
+    CompositionLocalProvider(LocalContentColor provides colors.on) {
+        Column(
+            modifier
+                .clip(
+                    if (beside) {
+                        RoundedCornerShape(topStart = 40.dp, bottomStart = 40.dp)
+                    } else {
+                        RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp)
+                    },
+                ).background(colors.fill)
+                .then(if (beside) Modifier.statusBarsPadding() else Modifier)
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 24.dp, top = 12.dp, end = 24.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (large) 16.dp else 10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val history = stringResource(R.string.show_history, tracker.title)
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(role = Role.Button) { onOpen(tracker.id) }
+                        .semantics { contentDescription = history }
+                        .heightIn(min = 52.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        stringResource(R.string.of_threshold, threshold.value),
-                        Modifier.alignByBaseline(),
-                        style = MaterialTheme.typography.titleLarge,
+                        tracker.title,
+                        Modifier.weight(1f, fill = false),
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Medium,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    Icon(Icons.open, null, Modifier.size(20.dp))
+                }
+                IconButton(
+                    Icons.down,
+                    stringResource(R.string.close_card),
+                    { onSelect(null) },
+                    Modifier.size(52.dp),
+                )
+            }
+            BoxWithConstraints {
+                val half = maxWidth / 2
+                Row(
+                    Modifier.fillMaxWidth().height(numberHeight),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Number(tracker.count, numberHeight, Modifier.weight(1f, fill = false))
+                    tracker.threshold?.let { threshold ->
+                        Column(Modifier.widthIn(max = half)) {
+                            FitText(stringResource(R.string.of_threshold, threshold.value), 22.sp)
+                            FitText(
+                                statusOf(LocalResources.current, tracker.count, threshold).orEmpty(),
+                                22.sp,
+                                weight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
                 }
             }
-            Status(tracker)
+            if (tracker.threshold == null) {
+                Spacer(Modifier.height(10.dp))
+            } else {
+                val on = colors.on
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(on.copy(alpha = 0.25f)),
+                ) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(part).background(on, RoundedCornerShape(10.dp)))
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    onClick = { onRemove(tracker.id) },
-                    modifier = Modifier.size(64.dp).semantics { contentDescription = remove },
+                IconButton(
+                    Icons.minus,
+                    stringResource(R.string.remove_one, tracker.title),
+                    { onRemove(tracker.id) },
+                    Modifier.width(88.dp).height(buttonHeight),
                     enabled = tracker.count > 0,
-                    colors =
-                        ButtonDefaults.outlinedButtonColors(
-                            contentColor = colors.content,
-                            disabledContentColor = colors.content.copy(alpha = 0.38f),
-                        ),
-                    border = BorderStroke(1.dp, colors.content.copy(alpha = if (tracker.count > 0) 1f else 0.38f)),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    Text("−", fontSize = 28.sp)
-                }
-                Button(
-                    onClick = { onAdd(tracker.id) },
-                    modifier = Modifier.weight(1f).height(64.dp).semantics { contentDescription = add },
-                    colors =
-                        ButtonDefaults.buttonColors(containerColor = colors.content, contentColor = colors.container),
-                ) {
-                    Text("+", fontSize = 32.sp)
-                }
+                    iconSize = 28.dp,
+                    shape = RoundedCornerShape(28.dp),
+                    outline = true,
+                )
+                IconButton(
+                    Icons.plus,
+                    stringResource(R.string.add_one, tracker.title),
+                    { onAdd(tracker.id) },
+                    Modifier.weight(1f).height(buttonHeight),
+                    iconSize = 48.dp,
+                    shape = RoundedCornerShape(28.dp),
+                    container = colors.on,
+                    tint = colors.fill,
+                )
             }
         }
     }
 }
 
-// Its line is there even when empty: a line that appears would push the buttons down under a quick second tap.
+// Digits as high as [height]. Only the empty space above and below them is taller than that, and it may stick out.
 @Composable
-private fun Status(tracker: TrackerToday) {
-    val over = tracker.threshold?.let { overLimit(tracker.count, it) } ?: 0
-    val reached = tracker.threshold?.let { goalReached(tracker.count, it) } == true
-    val spoken = stringResource(R.string.goal_reached)
-    val style = MaterialTheme.typography.titleLarge
-    Text(
-        when {
-            over > 0 -> stringResource(R.string.over_limit, over)
-            reached -> "✓"
-            else -> ""
-        },
-        // A fixed height, since the check mark's fallback font is taller than the other text.
-        Modifier
-            .height(with(LocalDensity.current) { style.lineHeight.toDp() })
-            .semantics { if (reached) contentDescription = spoken },
-        style = style,
-        maxLines = 1,
-    )
-}
+internal fun Number(
+    count: Int,
+    height: Dp,
+    modifier: Modifier = Modifier,
+) = FitText(
+    "$count",
+    with(LocalDensity.current) { (height * 1.3f).toSp() },
+    modifier.height(height).wrapContentHeight(unbounded = true),
+    weight = FontWeight.SemiBold,
+    style = countStyle.copy(letterSpacing = (-0.04).em, platformStyle = PlatformTextStyle(includeFontPadding = false)),
+)
