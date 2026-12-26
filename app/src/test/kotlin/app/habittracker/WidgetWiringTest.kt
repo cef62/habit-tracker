@@ -8,11 +8,17 @@ import android.content.ComponentName
 import android.content.Intent
 import android.os.Looper
 import android.view.View
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.habittracker.domain.nextMidnight
+import app.habittracker.ui.DEFAULT_PALETTE
+import app.habittracker.ui.PRESETS
+import app.habittracker.ui.Palette
+import app.habittracker.ui.shades
 import app.habittracker.widget.CounterWidgetReceiver
 import app.habittracker.widget.CounterWidgets
 import app.habittracker.widget.SmallCounterWidgetReceiver
@@ -30,6 +36,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.util.ReflectionHelpers
 import java.time.Duration
 import java.time.ZonedDateTime
 
@@ -45,6 +52,12 @@ class WidgetWiringTest {
     @Before
     fun setUp() {
         app.clock = { now }
+        // The chosen palette is saved in preferences, which can outlive a test.
+        app
+            .getSharedPreferences("look", 0)
+            .edit()
+            .clear()
+            .commit()
     }
 
     // Shared preferences can outlive a test in one JVM, so an id is never used twice.
@@ -208,6 +221,30 @@ class WidgetWiringTest {
         now = now.plusDays(1)
         Robolectric.buildActivity(MainActivity::class.java).setup()
         waitForText(widget, "0")
+    }
+
+    @Test
+    fun theWidgetFollowsTheChosenWidgetPalette() {
+        runBlocking { app.repository.create("Water", null) }
+        val widget = place(CounterWidgetReceiver::class.java)
+        waitForText(widget, "Choose a tracker")
+        choose(widget, "Water")
+        waitForText(widget, "0")
+
+        fun drawn() =
+            widgets.getViewFor(widget).findViewById<ImageView>(R.id.shape).colorFilter?.let {
+                ReflectionHelpers.callInstanceMethod<Int>(it, "getColor")
+            }
+
+        fun base(palette: Palette) =
+            palette
+                .shades(false)
+                .plain.base
+                .toArgb()
+        val mono = PRESETS.first { it.id == "mono" }
+        assertEquals(base(DEFAULT_PALETTE), drawn())
+        app.settings.useForWidgets(mono.id)
+        waitFor({ "Still ${drawn()}" }) { drawn() == base(mono) }
     }
 
     private fun wholePath(receiver: Class<out android.appwidget.AppWidgetProvider>) {
