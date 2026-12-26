@@ -1,0 +1,34 @@
+# Habit tracker design
+
+Approved by the owner on 2026-12-26. Items marked "builder's call" were filled in afterwards.
+
+**Why:** see at a glance how often a habit was repeated today, first of all cigarettes, and count one more with a tap.
+
+## Behaviour
+
+- **Tracker:** a title, and an optional daily threshold that is a *limit* (stay under) or a *goal* (reach).
+- **Limit:** green when far, amber when near, red at the limit. Past it: solid red and "+3 over".
+- **Goal:** neutral at zero, greener as it gets nearer, a check mark once reached, still green past it.
+- **No threshold:** a plain counter.
+- **Counting:** each tap is saved with its time. The count restarts at local midnight and history is kept. Minus
+  removes today's latest tap and never goes below zero.
+- **Dashboard:** the start screen. Shows the counters with plus and minus, and creates new ones.
+- **History:** day by hour, week and month by day, 6 months by week, for one tracker.
+- **Widget:** one tracker per widget, chosen when it is placed. Same colours. A tap adds one. No minus.
+- **Editing:** rename a tracker, change its threshold, or delete it with its history after a confirmation.
+
+## Builder's calls
+
+- "Near" starts at 75% of a limit.
+- Day is today. Week is the last 7 days, month the last 30, 6 months the last 26 weeks (Monday to Sunday). Each ends today.
+- A tap belongs to the local date and hour at the moment it was made, so travel does not move old taps.
+- Colour is never the only signal: the count and threshold are always shown as text.
+- Android backup is off, so data stays on the phone.
+
+## Out of scope
+
+Backup, export, reminders, store release, iOS, editing past days.
+
+## Approaches
+
+Kotlin, Expo and Compose Multiplatform were compared. The owner picked Kotlin with Compose (ADR 0002).
