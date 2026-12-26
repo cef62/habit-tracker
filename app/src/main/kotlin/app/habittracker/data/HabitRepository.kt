@@ -47,6 +47,8 @@ class HabitRepository(
                 }
             }.distinctUntilChanged()
 
+    fun today(): LocalDate = clock().toLocalDate()
+
     fun trackers(): Flow<List<TrackerToday>> =
         today.flatMapLatest { day -> dao.trackers(day.toEpochDay()).map { rows -> rows.map { it.toToday() } } }
 

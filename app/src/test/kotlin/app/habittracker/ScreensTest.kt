@@ -130,6 +130,30 @@ class ScreensTest {
     }
 
     @Test
+    fun switchingRangesChangesTheTotal() {
+        runBlocking {
+            val id = repository.create("Water", Threshold(8, Direction.GOAL))
+            val today = now
+            now = today.minusDays(3)
+            repository.add(id)
+            now = today
+            repository.add(id)
+            repository.add(id)
+        }
+        start()
+        await("Water")
+        compose.onNodeWithText("Water").performClick()
+        await("Total 2")
+        assertTrue(!exists(hasText("a day on average", substring = true)))
+        compose.onNodeWithText("Week").performClick()
+        await("Total 3")
+        await("0.4 a day on average")
+        awaitLabel("Bar chart, Week. Total 3, highest bar 2. Dashed line: the daily threshold, 8.")
+        compose.onNodeWithText("6 months").performClick()
+        awaitLabel("Bar chart, 6 months. Total 3, highest bar 3.")
+    }
+
+    @Test
     fun levelColoursAreReadable() {
         val thresholds = listOf(null, Threshold(4, Direction.LIMIT), Threshold(4, Direction.GOAL))
         for (dark in listOf(false, true)) {

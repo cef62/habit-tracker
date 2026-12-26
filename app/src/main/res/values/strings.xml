@@ -29,4 +29,14 @@
 
     <string name="back">Back</string>
     <string name="edit">Edit</string>
+
+    <string name="range_day">Day</string>
+    <string name="range_week">Week</string>
+    <string name="range_month">Month</string>
+    <string name="range_six_months">6 months</string>
+    <string name="total">Total %d</string>
+    <string name="daily_average">%.1f a day on average</string>
+    <string name="highest">Highest bar: %d</string>
+    <string name="threshold_line">Dashed line: the daily threshold, %d.</string>
+    <string name="chart_summary">Bar chart, %1$s. Total %2$d, highest bar %3$d.</string>
 </resources>
