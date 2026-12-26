@@ -15,7 +15,8 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=/opt/homebrew/share/a
 To share the app, build it with `./gradlew assembleDebug` and send `app/build/outputs/apk/debug/app-debug.apk`. Always
 build on the same Mac: an APK signed with another key does not update an installed copy.
 
-Data stays on the phone. Uninstalling the app deletes it.
+There is no cloud backup. Android 12 and later may still copy the data in a direct phone-to-phone transfer. Uninstalling
+the app deletes it from the phone.
 
 ## Development
 

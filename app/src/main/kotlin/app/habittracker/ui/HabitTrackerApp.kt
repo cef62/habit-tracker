@@ -44,9 +44,8 @@ fun HabitTrackerApp(
         tracker: Long = id,
     ) {
         // What is left for good starts fresh the next time: a form always, a history once closed.
-        if (screen == Screen.FORM || (screen == Screen.HISTORY && next == Screen.DASHBOARD)) {
-            states.removeState(key(screen, id))
-        }
+        if (screen == Screen.FORM) states.removeState(key(screen, id))
+        if (next == Screen.DASHBOARD || tracker != id) states.removeState(key(Screen.HISTORY, id))
         screen = next
         id = tracker
     }

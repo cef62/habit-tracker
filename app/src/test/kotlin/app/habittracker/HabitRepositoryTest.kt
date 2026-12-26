@@ -94,15 +94,20 @@ class HabitRepositoryTest {
     @Test
     fun theDayMovesByItselfAtMidnight() =
         runBlocking {
-            // A clock that runs, starting just before the night the clocks change.
-            val started = System.currentTimeMillis()
+            // A clock that starts just before the night the clocks change, and is held until the first count is in.
+            var started: Long? = null
             val base = at("2026-03-28T23:59:59.500")
             val running =
-                HabitRepository(db, { base.plusNanos((System.currentTimeMillis() - started) * 1_000_000) }, {})
+                HabitRepository(
+                    db,
+                    { base.plusNanos((started?.let { System.currentTimeMillis() - it } ?: 0) * 1_000_000) },
+                    {},
+                )
             val id = running.create("Water", null)
             running.add(id)
             val counts = running.tracker(id).produceIn(this)
             assertEquals(1, counts.awaitCount(1))
+            started = System.currentTimeMillis()
             assertEquals(0, counts.awaitCount(0))
             counts.cancel()
         }

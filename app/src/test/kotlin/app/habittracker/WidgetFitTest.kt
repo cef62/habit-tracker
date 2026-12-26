@@ -44,7 +44,10 @@ class WidgetFitTest {
         assertEquals(case, 1, layout.lineCount)
         assertEquals(case, 0, layout.getEllipsisCount(0))
         assertTrue("$case: too narrow", layout.getLineWidth(0) <= text.width - text.paddingLeft - text.paddingRight)
-        assertTrue("$case: too low", layout.height <= text.height)
+        assertTrue(
+            "$case: too low",
+            layout.height <= text.height,
+        )
         var child: View = text
         while (child.parent is ViewGroup && (child.parent as View).width > 0) {
             val parent = child.parent as ViewGroup
@@ -58,7 +61,7 @@ class WidgetFitTest {
     @Test
     fun theCountIsNeverClipped() {
         val sizes = listOf(110f to 50f, 160f to 50f, 220f to 68f, 110f to 120f, 180f to 274f)
-        for (scale in listOf(1f, 1.3f)) {
+        for (scale in listOf(1f, 1.3f, 2f)) {
             RuntimeEnvironment.setFontScale(scale)
             for ((width, height) in sizes) {
                 for (count in listOf(7, 9999)) {
@@ -69,6 +72,35 @@ class WidgetFitTest {
                     // Readable: never smaller than the labels around it.
                     val density = text.resources.displayMetrics.density
                     assertTrue("$count at $width x $height: ${text.textSize}", text.textSize >= 12 * density)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun theThresholdStaysWhileTheCountFits() {
+        val sizes = listOf(110f to 120f, 180f to 180f, 110f to 68f, 160f to 68f, 220f to 68f, 220f to 50f)
+        for (scale in listOf(1f, 2f)) {
+            RuntimeEnvironment.setFontScale(scale)
+            for ((width, height) in sizes) {
+                // Beside the count only a short one leaves room for it.
+                for (count in if (height < 68f) listOf(7) else listOf(7, 9999)) {
+                    val case = "$count at $width x $height, font $scale"
+                    val root = render(width, height, TrackerToday(1, "Water", Threshold(4, Direction.LIMIT), count))
+                    val text =
+                        checkNotNull(
+                            allViews(root).filterIsInstance<TextView>().singleOrNull {
+                                it.shown() && it.text.startsWith("of 4")
+                            },
+                        ) { "$case: no threshold" }
+                    val layout = text.layout
+                    assertTrue("$case: cut short", (0 until layout.lineCount).all { layout.getEllipsisCount(it) == 0 })
+                    assertEquals("$case: lost text", text.text.length, layout.getLineEnd(layout.lineCount - 1))
+                    assertTrue(
+                        "$case: too low",
+                        layout.height <= text.height,
+                    )
+                    assertWhole(root.findViewById(R.id.count), case)
                 }
             }
         }

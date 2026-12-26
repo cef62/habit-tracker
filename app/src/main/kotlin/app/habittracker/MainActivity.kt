@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.habittracker.ui.HabitTrackerApp
+import app.habittracker.widget.CounterWidgets
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     // The tracker a widget asked for, until the app has shown it.
@@ -23,6 +25,13 @@ class MainActivity : ComponentActivity() {
         }
         val app = application as HabitApp
         setContent { HabitTrackerApp(app.repository, app.scope, requested, onRequestShown = { requested = null }) }
+    }
+
+    // The process may have outlived a midnight whose alarm never came.
+    override fun onStart() {
+        super.onStart()
+        val app = application as HabitApp
+        app.scope.launch { CounterWidgets.updateAll(app) }
     }
 
     override fun onNewIntent(intent: Intent) {

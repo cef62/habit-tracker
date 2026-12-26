@@ -74,7 +74,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:autoSizeMaxTextSize="14sp"
-                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMinTextSize="6sp"
                 android:autoSizeTextType="uniform"
                 android:gravity="center"
                 android:maxLines="2" />

@@ -297,6 +297,21 @@ class WidgetTest {
         }
     }
 
+    // The widget may still show 0 when the tap before the minus is already saved.
+    @Test
+    fun aMinusOnAStaleZeroStillRemoves() {
+        val id = create("Water")
+        val widget = hosted(180f, 180f, TrackerToday(id, "Water", null, 0))
+        zone(widget.view, "Add one to Water 0")!!.performClick()
+        zone(widget.view, "Nothing to remove from Water")!!.performClick()
+        waitFor { count(id) == 0 }
+        repeat(10) {
+            idle()
+            Thread.sleep(10)
+        }
+        assertEquals(0, count(id))
+    }
+
     @Test
     fun withoutRoomForThreeZonesOnlyOpenIsDropped() {
         val widget = hosted(110f, 50f, TrackerToday(1, "Water", Threshold(4, Direction.LIMIT), 7))

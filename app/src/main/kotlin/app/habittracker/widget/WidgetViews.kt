@@ -145,8 +145,9 @@ internal fun widgetViews(
     val add = TapReceiver.intent(context, TapReceiver.ADD, tracker.id, appWidgetId)
     views.setOnClickPendingIntent(R.id.add, add)
     views.setOnClickPendingIntent(R.id.rest, add)
-    val remove = if (count > 0) TapReceiver.REMOVE else TapReceiver.NOTHING
-    views.setOnClickPendingIntent(R.id.minus, TapReceiver.intent(context, remove, tracker.id, appWidgetId))
+    // Sent even when the minus looks disabled: the widget may be behind, and the repository ignores it at zero.
+    val remove = TapReceiver.intent(context, TapReceiver.REMOVE, tracker.id, appWidgetId)
+    views.setOnClickPendingIntent(R.id.minus, remove)
     views.setOnClickPendingIntent(R.id.open, activity(context, openIntent(context, tracker.id, appWidgetId)))
 
     if (tall) {

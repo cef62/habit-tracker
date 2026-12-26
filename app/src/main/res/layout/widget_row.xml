@@ -83,21 +83,27 @@
 
                 <TextView
                     android:id="@+id/beside"
-                    android:layout_width="wrap_content"
+                    android:layout_width="56dp"
                     android:layout_height="match_parent"
+                    android:autoSizeMaxTextSize="12sp"
+                    android:autoSizeMinTextSize="6sp"
+                    android:autoSizeTextType="uniform"
                     android:gravity="center"
-                    android:maxLines="2"
-                    android:textSize="12sp" />
+                    android:maxLines="2" />
             </LinearLayout>
 
+            <!-- Sized to its share of the height, so large text shrinks it instead of cutting it. -->
             <TextView
                 android:id="@+id/secondary"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:autoSizeMaxTextSize="12sp"
+                android:autoSizeMinTextSize="6sp"
+                android:autoSizeTextType="uniform"
                 android:gravity="center"
-                android:maxLines="1"
-                android:textSize="12sp" />
+                android:includeFontPadding="false"
+                android:maxLines="2" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

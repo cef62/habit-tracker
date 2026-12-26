@@ -1,12 +1,16 @@
 package app.habittracker
 
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.habittracker.widget.openIntent
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,5 +76,50 @@ class OpenFromWidgetTest {
         runBlocking { app.repository.delete(tea) }
         activity.newIntent(openIntent(app, tea, 2))
         await("Today")
+    }
+
+    @Test
+    fun aTrackerLeftForAnotherOneStartsFreshNextTime() {
+        val water = create("Water")
+        val tea = create("Tea")
+        val activity = start(openIntent(app, water, 1))
+        awaitHistoryOf("Water")
+        compose.onNodeWithText("Month").performClick().assertIsSelected()
+        activity.newIntent(openIntent(app, tea, 2))
+        awaitHistoryOf("Tea")
+        compose.onNodeWithText("Back").performClick()
+        await("Today")
+        // The list loads after the title.
+        await("Water")
+        compose.onNodeWithText("Water").performClick()
+        awaitHistoryOf("Water")
+        compose.onNodeWithText("Day").assertIsSelected()
+    }
+
+    // A launch from recents carries the old intent again.
+    @Test
+    fun aLaunchFromRecentsDoesNotReopenTheTracker() {
+        val intent = openIntent(app, create("Water"), 1).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        start(intent)
+        repeat(10) { compose.waitForIdle() }
+        await("Today")
+    }
+
+    @Test
+    fun theSameTrackerCanBeOpenedTwiceInARow() {
+        val water = create("Water")
+        val activity = start(openIntent(app, water, 1))
+        awaitHistoryOf("Water")
+        compose.onNodeWithText("Back").performClick()
+        await("Today")
+        activity.newIntent(openIntent(app, water, 1))
+        awaitHistoryOf("Water")
+    }
+
+    // Otherwise the app icon stacks a second copy on the one a widget opened.
+    @Test
+    fun theAppHasOneMainScreen() {
+        val info = app.packageManager.getActivityInfo(ComponentName(app, MainActivity::class.java), 0)
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, info.launchMode)
     }
 }

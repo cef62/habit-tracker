@@ -106,7 +106,7 @@ class SmallCounterWidgetReceiver : CounterWidgetProvider()
 
 internal const val UNIQUE = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
-/** A tap on add, minus or a disabled minus. Not exported: only this app's widgets can send it. */
+/** A tap on add or minus. Not exported: only this app's widgets can send it. */
 class TapReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
@@ -122,9 +122,6 @@ class TapReceiver : BroadcastReceiver() {
     companion object {
         const val ADD = "app.habittracker.ADD"
         const val REMOVE = "app.habittracker.REMOVE"
-
-        // Takes the tap on a disabled minus, which would otherwise fall through to the widget and add one.
-        const val NOTHING = "app.habittracker.NOTHING"
         private const val TRACKER = "trackerId"
 
         fun intent(

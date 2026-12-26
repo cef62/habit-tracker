@@ -192,6 +192,21 @@ class WidgetWiringTest {
         assertEquals(water, started.getLongExtra(MainActivity.EXTRA_TRACKER_ID, 0))
     }
 
+    // The alarm never came and the process is still alive, so only opening the app can tell the widget.
+    @Test
+    fun openingTheAppRefreshesTheWidgets() {
+        runBlocking { app.repository.create("Water", null) }
+        val widget = place(CounterWidgetReceiver::class.java)
+        waitForText(widget, "Choose a tracker")
+        choose(widget, "Water")
+        waitForText(widget, "0")
+        tap(widget)
+        waitForText(widget, "1")
+        now = now.plusDays(1)
+        Robolectric.buildActivity(MainActivity::class.java).setup()
+        waitForText(widget, "0")
+    }
+
     private fun wholePath(receiver: Class<out android.appwidget.AppWidgetProvider>) {
         runBlocking { app.repository.create("Water", null) }
         val widget = place(receiver)
