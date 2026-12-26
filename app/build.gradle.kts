@@ -2,6 +2,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room3)
 }
 
 android {
@@ -43,6 +45,11 @@ android {
     }
 }
 
+// The exported schema is committed, so a change to it is seen in review (scripts/gate.sh).
+room3 {
+    schemaDirectory("$projectDir/schemas")
+}
+
 // Full assertion messages in the CI log.
 tasks.withType<Test>().configureEach {
     testLogging {
@@ -55,6 +62,10 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.room3.runtime)
+    implementation(libs.sqlite.framework)
+    ksp(libs.room3.compiler)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }

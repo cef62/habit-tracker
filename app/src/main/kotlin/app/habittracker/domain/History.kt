@@ -3,6 +3,7 @@ package app.habittracker.domain
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZonedDateTime
 import java.time.temporal.TemporalAdjusters
 
 enum class Range { DAY, WEEK, MONTH, SIX_MONTHS }
@@ -52,3 +53,6 @@ fun bars(
     }
     return starts.mapIndexed { i, start -> Bar(start, sums[i]) }
 }
+
+// Start of the next day, which is not 00:00 where the clocks jump over midnight.
+fun nextMidnight(now: ZonedDateTime): ZonedDateTime = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
