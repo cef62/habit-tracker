@@ -24,7 +24,12 @@ class MainActivity : ComponentActivity() {
             read(intent)
         }
         val app = application as HabitApp
-        setContent { HabitTrackerApp(app.repository, app.scope, requested, onRequestShown = { requested = null }) }
+        setContent {
+            HabitTrackerApp(app.repository, app.settings, app.scope, requested, onRequestShown = {
+                requested =
+                    null
+            })
+        }
     }
 
     // The process may have outlived a midnight whose alarm never came.

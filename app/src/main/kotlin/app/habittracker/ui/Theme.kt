@@ -1,42 +1,58 @@
 package app.habittracker.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 
-// Quiet pine and grey-green surfaces, so the level colour of a tracker is the only loud thing on screen.
-private val lightScheme =
-    lightColorScheme(
-        primary = Color(0xFF1F4D43),
-        onPrimary = Color.White,
-        primaryContainer = Color(0xFF1F4D43),
-        onPrimaryContainer = Color.White,
-        secondaryContainer = Color(0xFFD5E5E0),
-        onSecondaryContainer = Color(0xFF0E2A24),
-        background = Color(0xFFF7F9F8),
-        surface = Color(0xFFF7F9F8),
-        onBackground = Color(0xFF17201E),
-        onSurface = Color(0xFF17201E),
-    )
+val LocalShades = staticCompositionLocalOf<Shades> { error("Outside HabitTheme") }
 
-private val darkScheme =
-    darkColorScheme(
-        primary = Color(0xFF9FD3C5),
-        onPrimary = Color(0xFF06372E),
-        primaryContainer = Color(0xFF9FD3C5),
-        onPrimaryContainer = Color(0xFF06372E),
-        secondaryContainer = Color(0xFF2B403B),
-        onSecondaryContainer = Color(0xFFD5E5E0),
-        background = Color(0xFF101413),
-        surface = Color(0xFF101413),
-        onBackground = Color(0xFFE3E8E6),
-        onSurface = Color(0xFFE3E8E6),
-    )
-
+/** Draws [content] on the background of [palette], with every Material colour taken from it. */
 @Composable
-fun HabitTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkScheme else lightScheme, content = content)
+fun HabitTheme(
+    palette: Palette,
+    content: @Composable () -> Unit,
+) {
+    val dark = isSystemInDarkTheme()
+    val shades = remember(palette, dark) { palette.shades(dark) }
+    val scheme =
+        (if (dark) darkColorScheme() else lightColorScheme()).copy(
+            primary = shades.ink,
+            onPrimary = shades.card,
+            background = shades.background,
+            onBackground = shades.ink,
+            surface = shades.background,
+            onSurface = shades.ink,
+            onSurfaceVariant = shades.muted,
+            surfaceContainerLow = shades.card,
+            surfaceContainer = shades.card,
+            surfaceContainerHigh = shades.card,
+            surfaceContainerHighest = shades.card,
+            outline = shades.muted,
+            outlineVariant = shades.line,
+            error = shades.past.bar,
+        )
+    MaterialTheme(colorScheme = scheme) {
+        // Material's body text is spaced wide, with a fixed line height that does not suit every size used here.
+        val text = LocalTextStyle.current.copy(letterSpacing = 0.sp, lineHeight = 1.3.em)
+        CompositionLocalProvider(
+            LocalShades provides shades,
+            LocalContentColor provides shades.ink,
+            LocalTextStyle provides text,
+        ) {
+            Box(Modifier.fillMaxSize().background(shades.background)) { content() }
+        }
+    }
 }

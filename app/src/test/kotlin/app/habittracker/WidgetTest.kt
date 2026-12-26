@@ -17,7 +17,8 @@ import androidx.compose.ui.graphics.toArgb
 import app.habittracker.data.TrackerToday
 import app.habittracker.domain.Direction
 import app.habittracker.domain.Threshold
-import app.habittracker.ui.levelColors
+import app.habittracker.ui.DEFAULT_PALETTE
+import app.habittracker.ui.shades
 import app.habittracker.widget.CounterWidgetReceiver
 import app.habittracker.widget.CounterWidgets
 import app.habittracker.widget.MidnightReceiver
@@ -35,6 +36,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -52,6 +54,16 @@ import java.util.concurrent.atomic.AtomicInteger
 @RunWith(RobolectricTestRunner::class)
 class WidgetTest {
     private val app = RuntimeEnvironment.getApplication() as HabitApp
+
+    // The chosen palette is saved in preferences, which can outlive a test.
+    @Before
+    fun defaultLook() {
+        app
+            .getSharedPreferences("look", 0)
+            .edit()
+            .clear()
+            .commit()
+    }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
 
@@ -150,16 +162,56 @@ class WidgetTest {
         for (night in listOf(false, true)) {
             RuntimeEnvironment.setQualifiers(if (night) "+night" else "+notnight")
             val widget = hosted(180f, 180f, TrackerToday(1, "Water", Threshold(4, Direction.LIMIT), 7))
-            val expected = levelColors(7, Threshold(4, Direction.LIMIT), night)
+            val expected = DEFAULT_PALETTE.shades(night).of(7, Threshold(4, Direction.LIMIT))
             val count = widget.view.findViewById<TextView>(R.id.count)
             val shape = widget.view.findViewById<ImageView>(R.id.shape)
-            assertEquals("night $night", expected.content.toArgb(), count.currentTextColor)
+            assertEquals("night $night", expected.on.toArgb(), count.currentTextColor)
+            assertEquals("night $night", expected.base.toArgb(), tint(shape))
+            for (id in listOf(R.id.minus, R.id.plus)) {
+                assertEquals("night $night", expected.on.toArgb(), tint(widget.view.findViewById(id)))
+            }
+        }
+    }
+
+    private fun tint(view: ImageView) = ReflectionHelpers.callInstanceMethod<Int>(view.colorFilter, "getColor")
+
+    @Test
+    fun theFillRisesWithTheCountUpToTheThreshold() {
+        val limit = Threshold(4, Direction.LIMIT)
+        // Far, reached, past, and nothing to measure against.
+        val cases =
+            listOf(
+                Triple(1, limit, 2500),
+                Triple(4, limit, 10_000),
+                Triple(9, limit, 10_000),
+                Triple(3, null, 0),
+            )
+        for ((count, threshold, level) in cases) {
+            val widget = hosted(180f, 180f, TrackerToday(1, "Water", threshold, count))
+            val fill = widget.view.findViewById<ImageView>(R.id.fill)
+            val case = "$count of ${threshold?.value}"
+            assertEquals(case, level, fill.drawable.level)
             assertEquals(
-                "night $night",
-                expected.container.toArgb(),
-                ReflectionHelpers.callInstanceMethod<Int>(shape.colorFilter, "getColor"),
+                case,
+                DEFAULT_PALETTE
+                    .shades(false)
+                    .of(count, threshold)
+                    .fill
+                    .toArgb(),
+                tint(fill),
             )
         }
+    }
+
+    @Test
+    fun atZeroTheMinusIsDimmed() {
+        fun alpha(count: Int) =
+            hosted(180f, 180f, TrackerToday(1, "Water", null, count))
+                .view
+                .findViewById<ImageView>(R.id.minus)
+                .imageAlpha
+        assertTrue(alpha(0) < 128)
+        assertEquals(255, alpha(1))
     }
 
     // A restore gives new ids, which can be the old ids of other widgets.
@@ -209,7 +261,8 @@ class WidgetTest {
         tracker: TrackerToday?,
     ) = HostedWidget(app, width, height).apply { update(sizedViews(app, 1, tracker)) }
 
-    private val sizes = listOf(160f to 150f, 220f to 68f)
+    // One size for each layout with an open zone: tall, wide, narrow and low.
+    private val sizes = listOf(160f to 150f, 220f to 105f, 150f to 105f, 220f to 68f)
 
     // A redraw lands while the next press is down: the views must stay, or the press is lost.
     @Test
@@ -218,7 +271,7 @@ class WidgetTest {
             val id = create("Water")
             val tracker = TrackerToday(id, "Water", Threshold(4, Direction.LIMIT), 3)
             val widget = hosted(width, height, tracker)
-            for ((spoken, expected) in listOf("Add one to Water 3 of 4" to 1, "Remove one from Water" to 0)) {
+            for ((spoken, expected) in listOf("Add one to Water 3 of 4 1 left" to 1, "Remove one from Water" to 0)) {
                 val zone = checkNotNull(zone(widget.view, spoken)) { "$spoken at $width x $height" }
                 var x = zone.width / 2f
                 var y = zone.height / 2f
@@ -281,12 +334,12 @@ class WidgetTest {
         options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 60)
         AppWidgetManager.getInstance(app).updateAppWidgetOptions(42, options)
 
-        // Only the tall layout has this view.
+        // Of these two sizes only the tall layout shows the threshold itself.
         fun isTall(orientation: String): Boolean {
             RuntimeEnvironment.setQualifiers(orientation)
             val widget = HostedWidget(app, 180f, 200f)
             widget.update(runBlocking { CounterWidgets.views(app, 42) })
-            return widget.view.findViewById<View>(R.id.balance) != null
+            return widget.view.findViewById<View>(R.id.of) != null
         }
         assertTrue(isTall("+port"))
         assertFalse(isTall("+land"))
@@ -333,19 +386,19 @@ class WidgetTest {
     @Test
     fun aCountPastItsLimitSaysByHowMuch() {
         val widget = hosted(180f, 180f, TrackerToday(1, "Cigarettes", Threshold(4, Direction.LIMIT), 7))
-        assertTrue("of 4  +3 over" in texts(widget.view))
+        assertTrue(texts(widget.view).containsAll(listOf("of 4", "+3 over")))
         assertNotNull(zone(widget.view, "Add one to Cigarettes 7 of 4 +3 over"))
     }
 
     @Test
     fun aReachedGoalIsTicked() {
-        val widget = hosted(220f, 68f, TrackerToday(1, "Water", Threshold(2, Direction.GOAL), 2))
-        assertTrue("of 2 ✓" in texts(widget.view))
-        assertNotNull(zone(widget.view, "Add one to Water 2 of 2 Goal reached"))
+        val widget = hosted(180f, 180f, TrackerToday(1, "Water", Threshold(2, Direction.GOAL), 2))
+        assertTrue("✓ Reached" in texts(widget.view))
+        assertNotNull(zone(widget.view, "Add one to Water 2 of 2 Reached"))
     }
 
     @Test
-    fun bothLayoutsAddRemoveAndOpen() {
+    fun everyLayoutAddsRemovesAndOpens() {
         val id = create("Water")
         for ((width, height) in sizes) {
             val widget = hosted(width, height, TrackerToday(id, "Water", null, 3))
@@ -393,7 +446,10 @@ class WidgetTest {
         assertNotNull(zone(widget.view, "Add one to Water 7 of 4 +3 over"))
         assertNotNull(zone(widget.view, "Remove one from Water"))
         assertNull(zone(widget.view, "Open Water"))
-        assertFalse(allViews(widget.view).any { (it as? TextView)?.text == "+3 over" && it.shownIn(widget.view) })
+        // The state stays, in words; the title has no room.
+        val shown = texts(widget.view)
+        assertTrue("+3 over" in shown)
+        assertFalse("Water" in shown)
     }
 
     @Test

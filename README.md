@@ -20,4 +20,4 @@ the app deletes it from the phone.
 
 ## Development
 
-Status: first version. See `docs/` for decisions and project context, and `CONTRIBUTING.md` for how to work on it.
+Status: first version, redesigned. See `docs/` for decisions and project context, and `CONTRIBUTING.md` for how to work on it.

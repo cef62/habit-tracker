@@ -6,6 +6,7 @@ import android.content.pm.ActivityInfo
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.habittracker.widget.openIntent
@@ -42,7 +43,7 @@ class OpenFromWidgetTest {
     fun aColdStartOpensTheTrackerAndBackGoesToTheDashboard() {
         start(openIntent(app, create("Water"), 1))
         awaitHistoryOf("Water")
-        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
         await("Today")
     }
 
@@ -60,7 +61,7 @@ class OpenFromWidgetTest {
     fun aRotationDoesNotReopenTheTracker() {
         val activity = start(openIntent(app, create("Water"), 1))
         awaitHistoryOf("Water")
-        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
         await("Today")
         activity.recreate()
         repeat(10) { compose.waitForIdle() }
@@ -87,11 +88,12 @@ class OpenFromWidgetTest {
         compose.onNodeWithText("Month").performClick().assertIsSelected()
         activity.newIntent(openIntent(app, tea, 2))
         awaitHistoryOf("Tea")
-        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
         await("Today")
         // The list loads after the title.
         await("Water")
         compose.onNodeWithText("Water").performClick()
+        compose.onNodeWithContentDescription("Show the history of Water").performClick()
         awaitHistoryOf("Water")
         compose.onNodeWithText("Day").assertIsSelected()
     }
@@ -110,7 +112,7 @@ class OpenFromWidgetTest {
         val water = create("Water")
         val activity = start(openIntent(app, water, 1))
         awaitHistoryOf("Water")
-        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
         await("Today")
         activity.newIntent(openIntent(app, water, 1))
         awaitHistoryOf("Water")

@@ -9,6 +9,8 @@ An Android app that counts how often a habit is repeated each day. The first use
 - The dashboard lists the counters and creates new ones. A tracker needs a title; a daily threshold is optional.
 - A threshold is a limit to stay under (worse as you get nearer) or a goal to reach (better as you get nearer). The
   counter changes visually when it is far from, near or past the threshold.
+- A row of the dashboard fills like a gauge. Tapping it opens a large card at the bottom, and the app remembers which.
+- Six ready palettes and ones made from three colour choices, for the app and the widgets together or apart.
 - History of one tracker over day, week, month and 6 months.
 - A home screen widget shows one tracker. It adds one, removes today's latest, or opens the tracker in the app. The
   picker offers it at 2 x 2 and at 3 x 1; the layout follows the size.
@@ -16,7 +18,7 @@ An Android app that counts how often a habit is repeated each day. The first use
 
 ## Status
 
-The first version has the dashboard, counters with limits and goals, history and the widget. The design is in
+The first version works, and its redesign (step 3) is built: Focus dashboard, Level widget, palettes. The design is in
 `docs/superpowers/specs/`, the plan in `docs/superpowers/plans/`.
 
 ## Code
@@ -26,11 +28,11 @@ One module, `:app`, package and application id `app.habittracker`. minSdk 26, ta
 | Package | What lives there |
 |---|---|
 | `domain/` | Pure logic: thresholds and levels, history ranges and bars, the next local midnight |
-| `data/` | Room 3 database and `HabitRepository`, the only way to read or change counts. Schema in `app/schemas/` |
-| `ui/` | Compose screens. `LevelColors.kt` holds the colour rule that the app and the widget share |
+| `data/` | Room 3 database and `HabitRepository`, the only way to read or change counts. Schema in `app/schemas/`. `Settings` keeps the palettes and the selected tracker in shared preferences (ADR 0005) |
+| `ui/` | Compose screens. `Palette.kt` derives every colour of the app and the widget, `Status.kt` their status texts; `Parts.kt` has the shared controls |
 | `widget/` | RemoteViews widget, its tap receiver, configuration activity and the midnight refresh |
 
-`HabitApp` holds the one repository. Every write updates all widgets, and so does starting the app. Both widget
+`HabitApp` holds the one repository and the one `Settings`. Every write updates all widgets, and so does starting the app. Both widget
 receivers draw the same widget (`CounterWidgets`). An update must never add or remove a view, or a press in progress is
 lost (ADR 0004). Widget tests must let time pass on the main looper (`idleFor`), and use `HostedWidget`, the
 framework's own host: Robolectric's picks no size.
@@ -53,7 +55,8 @@ framework's own host: Robolectric's picks no size.
 - A tap is stored with its local day and hour, so a later time zone change does not move it.
 - A schema change needs a new database version and a migration: phones hold data. Stage `app/schemas` before the gate.
 - Tests run on Robolectric with SDK 34, because later SDKs need Java 21.
-- APKs for phones are built on the owner's Mac. They are signed with its `~/.android/debug.keystore`; an APK signed with
+- APKs for phones are built on the owner's Mac. They are signed with its `~/.config/.android/debug.keystore`
+  (not the one in `~/.android`; `./gradlew signingReport` names it); an APK signed with
   another key does not install over them, and uninstalling deletes the data. Keep a backup of that file.
 - GitHub Actions pinned by commit SHA with the version in a comment.
 - Agent rules: `AGENTS.md` (mirrored for other tools in `.github/` and `.opencode/`). Process:
