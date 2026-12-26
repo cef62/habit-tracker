@@ -55,7 +55,8 @@ framework's own host: Robolectric's picks no size.
 - A tap is stored with its local day and hour, so a later time zone change does not move it.
 - A schema change needs a new database version and a migration: phones hold data. Stage `app/schemas` before the gate.
 - Tests run on Robolectric with SDK 34, because later SDKs need Java 21.
-- APKs for phones are built on the owner's Mac. They are signed with its `~/.android/debug.keystore`; an APK signed with
+- APKs for phones are built on the owner's Mac. They are signed with its `~/.config/.android/debug.keystore`
+  (not the one in `~/.android`; `./gradlew signingReport` names it); an APK signed with
   another key does not install over them, and uninstalling deletes the data. Keep a backup of that file.
 - GitHub Actions pinned by commit SHA with the version in a comment.
 - Agent rules: `AGENTS.md` (mirrored for other tools in `.github/` and `.opencode/`). Process:
