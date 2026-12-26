@@ -15,19 +15,42 @@ An Android app that counts how often a habit is repeated each day. The first use
 
 ## Status
 
-The agent and git setup is in place (ADR 0001). The stack is not decided and there is no app code.
+The first version has the dashboard, counters with limits and goals, history and the widget. The design is in
+`docs/superpowers/specs/`, the plan in `docs/superpowers/plans/`.
+
+## Code
+
+One module, `:app`, package and application id `app.habittracker`. minSdk 26, targetSdk 36, compileSdk 37.1.
+
+| Package | What lives there |
+|---|---|
+| `domain/` | Pure logic: thresholds and levels, history ranges and bars, the next local midnight |
+| `data/` | Room 3 database and `HabitRepository`, the only way to read or change counts. Schema in `app/schemas/` |
+| `ui/` | Compose screens. `LevelColors.kt` holds the colour rule that the app and the widget share |
+| `widget/` | Glance widget, its configuration activity and the midnight refresh |
+
+`HabitApp` holds the one repository. Every write updates all widgets.
 
 ## Commands
 
 | Task | Command |
 |---|---|
 | Quality gate (before every finishing commit) | `scripts/gate.sh` → must end with `GATE OK` |
+| Tests only | `./gradlew testDebugUnitTest` |
+| Format Kotlin | `./gradlew ktlintFormat` |
+| Debug APK | `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk` |
+| Install on a phone (USB debugging on) | `./gradlew installDebug` |
 | Docs and retro shape | `scripts/check-docs.sh` |
 
-`.github/workflows/pr-retro.yml` checks the docs shape and fails a PR whose body has no `## Retro` section.
+`.github/workflows/ci.yml` runs the gate on every PR. `.github/workflows/pr-retro.yml` checks the docs shape and fails a PR whose body has no `## Retro` section.
 
 ## Conventions
 
+- A tap is stored with its local day and hour, so a later time zone change does not move it.
+- A schema change needs a new database version and a migration: phones hold data. Stage `app/schemas` before the gate.
+- Tests run on Robolectric with SDK 34, because later SDKs need Java 21.
+- APKs for phones are built on the owner's Mac. They are signed with its `~/.android/debug.keystore`; an APK signed with
+  another key does not install over them, and uninstalling deletes the data. Keep a backup of that file.
 - GitHub Actions pinned by commit SHA with the version in a comment.
 - Agent rules: `AGENTS.md` (mirrored for other tools in `.github/`, `.cursor/`, `.clinerules/`, `.windsurf/`,
   `.opencode/`). Process: `CONTRIBUTING.md`.
@@ -35,4 +58,4 @@ The agent and git setup is in place (ADR 0001). The stack is not decided and the
 ## Environment quirks
 
 - The owner's Mac has JDK 17 and the Android SDK from Homebrew in `/opt/homebrew/share/android-commandlinetools`
-  (platforms 34 to 37.0, no emulator). `JAVA_HOME` and `ANDROID_HOME` are not set, and `java` is not on the PATH.
+  (platforms 34 to 37.1, no emulator). `JAVA_HOME` and `ANDROID_HOME` are not set, and `java` is not on the PATH, so export both first (README).

@@ -61,7 +61,8 @@ a home screen widget. Installed over adb or from a shared APK on a few phones; n
 
 ## Stack
 
-Not decided yet. ADR 0002 will record it; no app code before it is accepted.
+Kotlin, Jetpack Compose, Glance (widget) and Room 3, Android only, one `:app` module (ADR 0002). Versions live in
+`gradle/libs.versions.toml`.
 
 ## Read before you start
 
