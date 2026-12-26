@@ -29,8 +29,8 @@ The agent and git setup is in place (ADR 0001). The stack is not decided and the
 ## Conventions
 
 - GitHub Actions pinned by commit SHA with the version in a comment.
-- Agent rules: `AGENTS.md` (mirrored for other tools in `.github/`, `.cursor/`, `.clinerules/`, `.windsurf/`,
-  `.opencode/`). Process: `CONTRIBUTING.md`.
+- Agent rules: `AGENTS.md` (mirrored for other tools in `.github/` and `.opencode/`). Process:
+  `CONTRIBUTING.md`.
 
 ## Environment quirks
 
