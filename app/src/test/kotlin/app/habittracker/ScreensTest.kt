@@ -1,0 +1,146 @@
+package app.habittracker
+
+import android.os.Looper
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.habittracker.data.HabitDb
+import app.habittracker.data.HabitRepository
+import app.habittracker.domain.Direction
+import app.habittracker.domain.Threshold
+import app.habittracker.ui.HabitTrackerApp
+import app.habittracker.ui.levelColors
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import java.time.ZonedDateTime
+
+@RunWith(RobolectricTestRunner::class)
+class ScreensTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val db =
+        Room
+            .inMemoryDatabaseBuilder<HabitDb>(RuntimeEnvironment.getApplication())
+            .setDriver(AndroidSQLiteDriver())
+            .build()
+    private var now = ZonedDateTime.parse("2026-12-26T12:00:00+01:00[Europe/Rome]")
+    private val repository = HabitRepository(db, { now }, {})
+
+    @After
+    fun close() = db.close()
+
+    private fun start() = compose.setContent { HabitTrackerApp(repository, MainScope()) }
+
+    // Room answers on its own threads, which Compose's idle check does not wait for.
+    private fun await(text: String) = compose.waitUntil(5_000) { exists(hasText(text)) }
+
+    private fun awaitLabel(label: String) = compose.waitUntil(5_000) { exists(hasContentDescription(label)) }
+
+    private fun exists(matcher: androidx.compose.ui.test.SemanticsMatcher) =
+        compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+
+    // The write resumes on the main looper, which a condition that only reads the database never runs.
+    private fun awaitStored(condition: () -> Boolean) =
+        compose.waitUntil(5_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            condition()
+        }
+
+    private fun trackers() = runBlocking { repository.trackers().first() }
+
+    @Test
+    fun createWithATitleOnly() {
+        start()
+        await("Create tracker")
+        compose.onNodeWithText("Create tracker").performClick()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.onNodeWithText("Title").performTextInput("  Water  ")
+        compose.onNodeWithText("Save").performClick()
+        await("Water")
+        assertEquals(null, trackers().single().threshold)
+        assertEquals("Water", trackers().single().title)
+    }
+
+    @Test
+    fun plusAndMinusChangeTheCount() {
+        runBlocking { repository.create("Water", Threshold(1, Direction.GOAL)) }
+        start()
+        awaitLabel("Add one to Water")
+        compose.onNodeWithContentDescription("Remove one from Water").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Add one to Water").performClick()
+        compose.onNodeWithContentDescription("Add one to Water").performClick()
+        awaitStored { trackers().single().count == 2 }
+        awaitLabel("Goal reached")
+        compose.onNodeWithContentDescription("Remove one from Water").assertIsEnabled().performClick()
+        awaitStored { trackers().single().count == 1 }
+    }
+
+    @Test
+    fun anInvalidThresholdBlocksSaving() {
+        start()
+        await("Create tracker")
+        compose.onNodeWithText("Create tracker").performClick()
+        compose.onNodeWithText("Title").performTextInput("Cigarettes")
+        val field = compose.onNodeWithText("Daily threshold (optional)")
+        field.performTextInput("0")
+        for (bad in listOf("0", "-1", "10000", "abc")) {
+            field.performTextReplacement(bad)
+            compose.onNodeWithText("Save").assertIsNotEnabled()
+        }
+        field.performTextReplacement("9999")
+        compose.onNodeWithText("Save").performScrollTo().assertIsEnabled()
+        field.performTextReplacement("")
+        compose.onNodeWithText("Save").assertIsEnabled()
+        field.performTextReplacement("10")
+        compose.onNodeWithText("Goal: reach it").performClick()
+        compose.onNodeWithText("Save").performScrollTo().performClick()
+        awaitStored { trackers().isNotEmpty() }
+        assertEquals(Threshold(10, Direction.GOAL), trackers().single().threshold)
+    }
+
+    @Test
+    fun aCountPastItsLimitSaysByHowMuch() {
+        runBlocking {
+            val id = repository.create("Cigarettes", Threshold(1, Direction.LIMIT))
+            repeat(4) { repository.add(id) }
+        }
+        start()
+        await("+3 over")
+    }
+
+    @Test
+    fun levelColoursAreReadable() {
+        val thresholds = listOf(null, Threshold(4, Direction.LIMIT), Threshold(4, Direction.GOAL))
+        for (dark in listOf(false, true)) {
+            for (threshold in thresholds) {
+                for (count in 0..5) {
+                    val colors = levelColors(count, threshold, dark)
+                    val (low, high) = listOf(colors.container.luminance(), colors.content.luminance()).sorted()
+                    val contrast = (high + 0.05f) / (low + 0.05f)
+                    assertTrue("$count of $threshold, dark=$dark: $contrast", contrast >= 4.5f)
+                }
+            }
+        }
+    }
+}
