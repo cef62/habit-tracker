@@ -13,7 +13,7 @@ for f in docs/adr/*.md; do
 done
 
 # ADR numbers must be unique: two parallel PRs can pick the same one.
-dupes=$(ls docs/adr | grep -oE '^[0-9]{4}' | sort | uniq -d)
+dupes=$(ls docs/adr | grep -oE '^[0-9]{4}' | sort | uniq -d || true)
 [ -z "$dupes" ] || { echo "duplicate ADR numbers: $dupes"; fail=1; }
 
 for f in docs/context/learnings/*.md; do

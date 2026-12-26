@@ -29,7 +29,7 @@ The repository is the project's memory. Every step leaves three kinds of record:
 
 | Where | What | Rules |
 |---|---|---|
-| `docs/adr/NNNN-title.md` | One decision: context, options, decision, consequences | Status and Date lines required. Accepted ADRs are never edited: write a new one with `Supersedes: NNNN` |
+| `docs/adr/NNNN-title.md` | One decision: context, options, decision, consequences | Status and Date lines required. Accepted ADRs are never edited: write a new one with `Supersedes: NNNN`, and change only the old one's Status line to `superseded by NNNN` |
 | `docs/context/learnings/YYYY-MM-DD-<step>-<topic>.md` | What we expected, what happened, root cause, the rule from now on | At least one per PR, even "no surprises", with estimate vs actual. One file per entry so parallel PRs never conflict |
 | `docs/context/PROJECT_CONTEXT.md` | The current truth in under 2 pages | Update the parts your change affects |
 
