@@ -4,3 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      kotlin-and-compose:
+        patterns: ["org.jetbrains.kotlin*", "androidx.compose*"]
