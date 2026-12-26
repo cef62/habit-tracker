@@ -24,8 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.habittracker.HabitApp
@@ -54,9 +52,8 @@ class WidgetConfigActivity : ComponentActivity() {
 
         fun choose(trackerId: Long) {
             lifecycleScope.launch {
-                val glanceId = GlanceAppWidgetManager(this@WidgetConfigActivity).getGlanceIdBy(appWidgetId)
-                updateAppWidgetState(this@WidgetConfigActivity, glanceId) { it[trackerIdKey] = trackerId }
-                CounterWidget().update(this@WidgetConfigActivity, glanceId)
+                CounterWidgets.choose(this@WidgetConfigActivity, appWidgetId, trackerId)
+                CounterWidgets.updateAll(this@WidgetConfigActivity)
                 setResult(RESULT_OK, result)
                 finish()
             }

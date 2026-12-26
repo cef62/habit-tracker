@@ -58,6 +58,10 @@
         </receiver>
 
         <receiver
+            android:name=".widget.TapReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".widget.MidnightReceiver"
             android:exported="false">
             <intent-filter>

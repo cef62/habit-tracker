@@ -61,8 +61,8 @@ a home screen widget. Installed over adb or from a shared APK on a few phones; n
 
 ## Stack
 
-Kotlin, Jetpack Compose, Glance (widget) and Room 3, Android only, one `:app` module (ADR 0002). Versions live in
-`gradle/libs.versions.toml`.
+Kotlin, Jetpack Compose, RemoteViews with XML layouts (widget) and Room 3, Android only, one `:app` module
+(ADR 0002, ADR 0004). Versions live in `gradle/libs.versions.toml`.
 
 ## Read before you start
 

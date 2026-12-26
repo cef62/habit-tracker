@@ -6,37 +6,30 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Intent
-import android.net.Uri
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import androidx.glance.GlanceId
-import androidx.glance.action.actionParametersOf
-import androidx.glance.appwidget.testing.unit.GlanceAppWidgetUnitTest
-import androidx.glance.appwidget.testing.unit.hasRunCallbackClickAction
-import androidx.glance.appwidget.testing.unit.hasStartActivityClickAction
-import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
-import androidx.glance.testing.unit.hasContentDescription
-import androidx.glance.testing.unit.hasText
+import android.os.Bundle
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.widget.TextView
 import app.habittracker.data.TrackerToday
 import app.habittracker.domain.Direction
 import app.habittracker.domain.Threshold
-import app.habittracker.widget.AddTapAction
 import app.habittracker.widget.CounterWidgetReceiver
+import app.habittracker.widget.CounterWidgets
 import app.habittracker.widget.MidnightReceiver
-import app.habittracker.widget.NoAction
-import app.habittracker.widget.RemoveTapAction
+import app.habittracker.widget.TapReceiver
 import app.habittracker.widget.WidgetConfigActivity
-import app.habittracker.widget.WidgetContent
 import app.habittracker.widget.configureIntent
 import app.habittracker.widget.openIntent
-import app.habittracker.widget.trackerIdParameter
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import app.habittracker.widget.sizedViews
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,54 +37,184 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Duration
 import java.time.ZonedDateTime
 
 @RunWith(RobolectricTestRunner::class)
 class WidgetTest {
     private val app = RuntimeEnvironment.getApplication() as HabitApp
 
-    private suspend fun tap(id: Long) =
-        AddTapAction().onAction(app, object : GlanceId {}, actionParametersOf(trackerIdParameter to id))
+    private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
+
+    private fun waitFor(condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + 10_000
+        while (!condition()) {
+            check(System.currentTimeMillis() < end) { "Timed out" }
+            idle()
+            Thread.sleep(10)
+        }
+    }
+
+    private fun count(id: Long) =
+        runBlocking {
+            app.repository
+                .tracker(id)
+                .first()
+                ?.count
+        }
+
+    private fun create(title: String) = runBlocking { app.repository.create(title, null) }
+
+    private fun tap(
+        action: String,
+        id: Long,
+    ) = TapReceiver.intent(app, action, id, 1).send()
+
+    private fun bind(appWidgetId: Int) =
+        shadowOf(AppWidgetManager.getInstance(app)).addBoundWidget(
+            appWidgetId,
+            AppWidgetProviderInfo().apply { provider = ComponentName(app, CounterWidgetReceiver::class.java) },
+        )
 
     @Test
-    fun everyQuickTapAddsOne() =
-        runBlocking {
-            val id = app.repository.create("Water", null)
-            tap(id)
-            assertEquals(
-                1,
-                app.repository
-                    .tracker(id)
-                    .first()
-                    ?.count,
-            )
-            (1..20).map { async(Dispatchers.Default) { tap(id) } }.awaitAll()
-            assertEquals(
-                21,
-                app.repository
-                    .tracker(id)
-                    .first()
-                    ?.count,
-            )
+    fun everyQuickTapAddsOne() {
+        val id = create("Water")
+        repeat(20) { tap(TapReceiver.ADD, id) }
+        waitFor { count(id) == 20 }
+        tap(TapReceiver.REMOVE, id)
+        waitFor { count(id) == 19 }
+    }
+
+    // Refreshes that run at once never leave an older count on screen.
+    @Test
+    fun manyRefreshesAtOnceEndOnTheLatestCount() {
+        val id = create("Water")
+        bind(41)
+        val manager = shadowOf(AppWidgetManager.getInstance(app))
+        CounterWidgets.choose(app, 41, id)
+        repeat(20) { tap(TapReceiver.ADD, id) }
+        waitFor { count(id) == 20 }
+        waitFor { "20" in texts(manager.getViewFor(41)) }
+        repeat(20) {
+            idle()
+            Thread.sleep(10)
         }
+        assertTrue("20" in texts(manager.getViewFor(41)))
+    }
+
+    @Test
+    fun anOutsideAppCannotTap() {
+        assertFalse(app.packageManager.getReceiverInfo(ComponentName(app, TapReceiver::class.java), 0).exported)
+    }
+
+    @Test
+    fun twoWidgetsAndActionsHaveTheirOwnTaps() {
+        fun intent(
+            action: String,
+            widget: Int,
+        ) = shadowOf(TapReceiver.intent(app, action, 1, widget)).savedIntent
+        assertFalse(intent(TapReceiver.ADD, 1).filterEquals(intent(TapReceiver.ADD, 2)))
+        assertFalse(intent(TapReceiver.ADD, 1).filterEquals(intent(TapReceiver.REMOVE, 1)))
+    }
+
+    private fun texts(view: View?) = allViews(view).filterIsInstance<TextView>().map { it.text.toString() }
+
+    // View.isShown needs a window, which a hosted view in a test does not have.
+    private fun View.shownIn(root: View): Boolean =
+        visibility == View.VISIBLE && (this === root || (parent as View).shownIn(root))
+
+    private fun zone(
+        root: View,
+        spoken: String,
+    ) = allViews(root).firstOrNull { it.contentDescription?.toString() == spoken && it.shownIn(root) }
+
+    private fun hosted(
+        width: Float,
+        height: Float,
+        tracker: TrackerToday?,
+    ) = HostedWidget(app, width, height).apply { update(sizedViews(app, 1, tracker)) }
+
+    private val sizes = listOf(160f to 150f, 220f to 68f)
+
+    // A redraw lands while the next press is down: the views must stay, or the press is lost.
+    @Test
+    fun anUpdateDuringAPressDoesNotLoseTheTap() {
+        for ((width, height) in sizes + (110f to 50f)) {
+            val id = create("Water")
+            val tracker = TrackerToday(id, "Water", Threshold(4, Direction.LIMIT), 3)
+            val widget = hosted(width, height, tracker)
+            for ((spoken, expected) in listOf("Add one to Water 3 of 4" to 1, "Remove one from Water" to 0)) {
+                val zone = checkNotNull(zone(widget.view, spoken)) { "$spoken at $width x $height" }
+                var x = zone.width / 2f
+                var y = zone.height / 2f
+                generateSequence<View>(zone) { it.parent as? View }.takeWhile { it !== widget.view }.forEach {
+                    x += it.left
+                    y += it.top
+                }
+                val down = SystemClock.uptimeMillis()
+
+                fun touch(action: Int) =
+                    widget.view.dispatchTouchEvent(
+                        MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0),
+                    )
+                val before = allViews(widget.view)
+                touch(MotionEvent.ACTION_DOWN)
+                idle()
+                widget.update(sizedViews(app, 1, tracker))
+                val after = allViews(widget.view)
+                assertEquals(before.size, after.size)
+                before.zip(after).forEach { (old, new) -> assertSame(old, new) }
+                touch(MotionEvent.ACTION_UP)
+                waitFor { count(id) == expected }
+            }
+        }
+    }
 
     @Test
     fun aDeletedTrackerAsksForAnother() {
-        val tracker =
-            runBlocking {
-                val id = app.repository.create("Water", null)
-                app.repository.delete(id)
-                // A tap on the not yet updated widget.
-                tap(id)
-                app.repository.tracker(id).first()
-            }
-        val configure = Intent(app, WidgetConfigActivity::class.java)
-        runGlanceAppWidgetUnitTest {
-            setContext(app)
-            provideComposable { WidgetContent(tracker, configure, Intent()) }
-            onNode(hasText("Choose a tracker")).assertExists()
-            onNode(hasStartActivityClickAction(configure)).assertExists()
+        val id = create("Water")
+        CounterWidgets.choose(app, 1, id)
+        runBlocking { app.repository.delete(id) }
+        // A tap on the not yet updated widget.
+        tap(TapReceiver.ADD, id)
+        repeat(10) { idle() }
+        val widget = HostedWidget(app, 180f, 180f)
+        widget.update(runBlocking { CounterWidgets.views(app, 1) })
+        zone(widget.view, "Choose a tracker")!!.performClick()
+        waitFor { shadowOf(app).peekNextStartedActivity() != null }
+        assertEquals(WidgetConfigActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
+    }
+
+    @Test
+    fun aRemovedWidgetForgetsItsTracker() {
+        CounterWidgets.choose(app, 5, 1)
+        CounterWidgetReceiver().onDeleted(app, intArrayOf(5))
+        assertFalse(app.getSharedPreferences("widgets", 0).contains("5"))
+    }
+
+    // Before Android 12 there is one frame per orientation, chosen from the launcher's options.
+    @Test
+    @Config(sdk = [30])
+    fun anOlderPhoneDrawsTheSizeItsLauncherReports() {
+        bind(42)
+        CounterWidgets.choose(app, 42, create("Water"))
+        val manager = AppWidgetManager.getInstance(app)
+
+        fun resize(height: Int): HostedWidget {
+            val options = Bundle()
+            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
+            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 180)
+            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, height)
+            options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, height)
+            manager.updateAppWidgetOptions(42, options)
+            val widget = HostedWidget(app, 180f, height.toFloat())
+            widget.update(runBlocking { CounterWidgets.views(app, 42) })
+            return widget
         }
+        // Only the tall layout has this view.
+        assertNotNull(resize(180).view.findViewById<View>(R.id.balance))
+        assertNull(resize(60).view.findViewById<View>(R.id.balance))
     }
 
     private fun config(appWidgetId: Int) =
@@ -132,69 +255,56 @@ class WidgetTest {
         assertEquals(Activity.RESULT_CANCELED, shadowOf(activity).resultCode)
     }
 
-    private val tall = DpSize(160.dp, 150.dp)
-    private val row = DpSize(220.dp, 68.dp)
-    private val narrowRow = DpSize(110.dp, 50.dp)
-    private val open = Intent(app, MainActivity::class.java).setData(Uri.parse("habittracker://tracker/1/1"))
-
-    private fun widget(
-        size: DpSize,
-        tracker: TrackerToday,
-        check: GlanceAppWidgetUnitTest.() -> Unit,
-    ) = runGlanceAppWidgetUnitTest {
-        setContext(app)
-        setAppWidgetSize(size)
-        provideComposable { WidgetContent(tracker, Intent(), open) }
-        check()
+    @Test
+    fun aCountPastItsLimitSaysByHowMuch() {
+        val widget = hosted(180f, 180f, TrackerToday(1, "Cigarettes", Threshold(4, Direction.LIMIT), 7))
+        assertTrue("of 4  +3 over" in texts(widget.view))
+        assertNotNull(zone(widget.view, "Add one to Cigarettes 7 of 4 +3 over"))
     }
 
-    private val id = actionParametersOf(trackerIdParameter to 1L)
-
     @Test
-    fun aCountPastItsLimitSaysByHowMuch() =
-        widget(tall, TrackerToday(1, "Cigarettes", Threshold(4, Direction.LIMIT), 7)) {
-            onNode(hasText("of 4  +3 over")).assertExists()
-            onNode(hasContentDescription("Add one to Cigarettes 7 of 4 +3 over")).assertExists()
-        }
-
-    @Test
-    fun aReachedGoalIsTicked() =
-        widget(row, TrackerToday(1, "Water", Threshold(2, Direction.GOAL), 2)) {
-            onNode(hasText("of 2 ✓")).assertExists()
-            onNode(hasContentDescription("Add one to Water 2 of 2 Goal reached")).assertExists()
-        }
+    fun aReachedGoalIsTicked() {
+        val widget = hosted(220f, 68f, TrackerToday(1, "Water", Threshold(2, Direction.GOAL), 2))
+        assertTrue("of 2 ✓" in texts(widget.view))
+        assertNotNull(zone(widget.view, "Add one to Water 2 of 2 Goal reached"))
+    }
 
     @Test
     fun bothLayoutsAddRemoveAndOpen() {
-        for (size in listOf(tall, row)) {
-            widget(size, TrackerToday(1, "Water", null, 3)) {
-                onNode(hasContentDescription("Add one to Water 3"))
-                    .assert(hasRunCallbackClickAction<AddTapAction>(id))
-                onNode(hasContentDescription("Remove one from Water"))
-                    .assert(hasRunCallbackClickAction<RemoveTapAction>(id))
-                onNode(hasContentDescription("Open Water")).assert(hasStartActivityClickAction(open))
-            }
+        val id = create("Water")
+        for ((width, height) in sizes) {
+            val widget = hosted(width, height, TrackerToday(id, "Water", null, 3))
+            val start = count(id)!!
+            zone(widget.view, "Add one to Water 3")!!.performClick()
+            waitFor { count(id) == start + 1 }
+            zone(widget.view, "Remove one from Water")!!.performClick()
+            waitFor { count(id) == start }
+            zone(widget.view, "Open Water")!!.performClick()
+            waitFor { shadowOf(app).peekNextStartedActivity() != null }
+            assertEquals(id, shadowOf(app).nextStartedActivity.getLongExtra(MainActivity.EXTRA_TRACKER_ID, 0))
         }
     }
 
     @Test
     fun atZeroTheMinusDoesNothing() {
-        for (size in listOf(tall, row, narrowRow)) {
-            widget(size, TrackerToday(1, "Water", null, 0)) {
-                onNode(hasContentDescription("Nothing to remove from Water"))
-                    .assert(hasRunCallbackClickAction<NoAction>())
-            }
+        val id = create("Water")
+        for ((width, height) in sizes + (110f to 50f)) {
+            val widget = hosted(width, height, TrackerToday(id, "Water", null, 0))
+            zone(widget.view, "Nothing to remove from Water")!!.performClick()
+            repeat(10) { idle() }
+            assertEquals(0, count(id))
+            assertNull(shadowOf(app).nextStartedActivity)
         }
     }
 
     @Test
-    fun withoutRoomForThreeZonesOnlyOpenIsDropped() =
-        widget(narrowRow, TrackerToday(1, "Water", Threshold(4, Direction.LIMIT), 7)) {
-            onNode(hasContentDescription("Add one to Water 7 of 4 +3 over")).assertExists()
-            onNode(hasContentDescription("Remove one from Water")).assertExists()
-            onNode(hasContentDescription("Open Water")).assertDoesNotExist()
-            onNode(hasText("+3 over")).assertDoesNotExist()
-        }
+    fun withoutRoomForThreeZonesOnlyOpenIsDropped() {
+        val widget = hosted(110f, 50f, TrackerToday(1, "Water", Threshold(4, Direction.LIMIT), 7))
+        assertNotNull(zone(widget.view, "Add one to Water 7 of 4 +3 over"))
+        assertNotNull(zone(widget.view, "Remove one from Water"))
+        assertNull(zone(widget.view, "Open Water"))
+        assertFalse(allViews(widget.view).any { (it as? TextView)?.text == "+3 over" && it.shownIn(widget.view) })
+    }
 
     @Test
     fun twoWidgetsOpenTheirOwnTracker() {

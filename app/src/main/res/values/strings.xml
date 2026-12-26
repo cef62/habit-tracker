@@ -40,6 +40,7 @@
     <string name="threshold_line">Dashed line: the daily threshold, %d.</string>
     <string name="chart_summary">Bar chart, %1$s. Total %2$d, highest bar %3$d.</string>
 
+    <string name="minus" translatable="false">−</string>
     <string name="widget_label">Counter</string>
     <string name="widget_description">A large counter for one tracker, with add and remove.</string>
     <string name="small_widget_label">Counter, one row</string>

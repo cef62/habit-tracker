@@ -5,27 +5,16 @@ import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.os.Looper
-import android.util.SizeF
 import android.view.View
-import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.runComposition
-import androidx.glance.appwidget.state.getAppWidgetState
-import androidx.glance.state.PreferencesGlanceStateDefinition
-import androidx.work.WorkManager
-import androidx.work.testing.WorkManagerTestInitHelper
 import app.habittracker.domain.nextMidnight
-import app.habittracker.widget.CounterWidget
 import app.habittracker.widget.CounterWidgetReceiver
+import app.habittracker.widget.CounterWidgets
 import app.habittracker.widget.MidnightReceiver
 import app.habittracker.widget.SmallCounterWidgetReceiver
 import app.habittracker.widget.WidgetConfigActivity
@@ -42,12 +31,10 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.util.ReflectionHelpers
-import org.robolectric.util.ReflectionHelpers.ClassParameter
 import java.time.Duration
 import java.time.ZonedDateTime
 
-/** The whole path of a placed widget, through the real receivers, activity, sessions and repository. */
+/** The whole path of a placed widget, through the real receivers, activity and repository. */
 @RunWith(RobolectricTestRunner::class)
 class WidgetWiringTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -58,11 +45,10 @@ class WidgetWiringTest {
 
     @Before
     fun setUp() {
-        WorkManagerTestInitHelper.initializeTestWorkManager(app)
         app.clock = { now }
     }
 
-    // Glance keeps its stores for the whole test JVM, so an id is never used twice.
+    // Shared preferences can outlive a test in one JVM, so an id is never used twice.
     private companion object {
         var nextId = 1
     }
@@ -108,17 +94,11 @@ class WidgetWiringTest {
         assertEquals(Activity.RESULT_OK, shadowOf(activity).resultCode)
     }
 
-    private fun views(view: View?): List<View> {
-        if (view == null) return emptyList()
-        val children = (view as? ViewGroup)?.let { group -> (0 until group.childCount).map { group.getChildAt(it) } }
-        return listOf(view) + children.orEmpty().flatMap { views(it) }
-    }
-
-    private fun texts(view: View?) = views(view).filterIsInstance<TextView>().map { it.text.toString() }
+    private fun texts(view: View?) = allViews(view).filterIsInstance<TextView>().map { it.text.toString() }
 
     private fun texts(appWidgetId: Int) = texts(widgets.getViewFor(appWidgetId))
 
-    // Glance works on its own threads, and posts to the main looper with delays that only run when time passes.
+    // The work is on other threads and posts back to the main looper.
     private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
 
     private fun waitFor(
@@ -143,7 +123,7 @@ class WidgetWiringTest {
     private fun zone(
         root: View?,
         spoken: String,
-    ) = views(root).firstOrNull { it.contentDescription?.startsWith(spoken) == true }
+    ) = allViews(root).firstOrNull { it.contentDescription?.startsWith(spoken) == true }
 
     private fun waitForZone(
         appWidgetId: Int,
@@ -161,16 +141,6 @@ class WidgetWiringTest {
     ) {
         waitForZone(appWidgetId, spoken)
         click(zone(widgets.getViewFor(appWidgetId), spoken)!!)
-    }
-
-    // Ends the Glance sessions, which would otherwise follow the database on their own.
-    private fun endSessions() {
-        WorkManager
-            .getInstance(app)
-            .cancelAllWork()
-            .result
-            .get()
-        idle()
     }
 
     private fun midnight() {
@@ -215,7 +185,7 @@ class WidgetWiringTest {
         waitForText(widget, "0")
 
         // The open zone needs a wider widget than the test host shows.
-        click(zone(firstFrame(widget), "Open Water")!!)
+        click(zone(frame(widget), "Open Water")!!)
         waitFor { shadowOf(app).peekNextStartedActivity() != null }
         val started = shadowOf(app).nextStartedActivity
         assertEquals(MainActivity::class.java.name, started.component?.className)
@@ -230,51 +200,33 @@ class WidgetWiringTest {
         // The test host shows the smallest layout, which has no visible title: the add zone says it.
         waitForZone(widget, "Add one to Water 0")
 
-        endSessions()
         tap(widget)
         waitForText(widget, "1")
 
-        // With the session alive, only the refreshed day changes what it shows.
         midnight()
         waitForText(widget, "0")
         assertEquals(nextMidnight(now).toInstant().toEpochMilli(), alarmAt())
 
         tap(widget)
         waitForText(widget, "1")
-        // With the session gone, only the receiver's update does.
-        endSessions()
         midnight()
         waitForText(widget, "0")
 
         // Opening the app repairs a widget whose alarm never came.
         tap(widget)
         waitForText(widget, "1")
-        endSessions()
         now = now.plusDays(1)
         app.onCreate()
         waitForText(widget, "0")
 
-        // The very first frame already shows the tracker, not the invitation to choose one.
-        assertTrue(texts(firstFrame(widget)).toString(), "Water" in texts(firstFrame(widget)))
+        // What is sent shows the tracker, not the invitation to choose one.
+        assertTrue(texts(frame(widget)).toString(), "Water" in texts(frame(widget)))
     }
 
-    // What provideGlance draws first, on a widget of 220 by 68 dp.
-    @OptIn(androidx.glance.ExperimentalGlanceApi::class)
-    private fun firstFrame(appWidgetId: Int): View {
-        val id = GlanceAppWidgetManager(app).getGlanceIdBy(appWidgetId)
-        val frame =
-            runBlocking {
-                val state = getAppWidgetState(app, PreferencesGlanceStateDefinition, id)
-                CounterWidget().runComposition(app, id, state = state).first()
-            }
-        // One frame holds every size, and only a real host says which one it is.
-        val sized =
-            ReflectionHelpers.callInstanceMethod<RemoteViews>(
-                frame,
-                "getRemoteViewsToApply",
-                ClassParameter.from(Context::class.java, app),
-                ClassParameter.from(SizeF::class.java, SizeF(220f, 68f)),
-            )
-        return sized.apply(app, FrameLayout(app))
+    // What a widget of 220 by 68 dp is sent.
+    private fun frame(appWidgetId: Int): View {
+        val hosted = HostedWidget(app, 220f, 68f)
+        hosted.update(runBlocking { CounterWidgets.views(app, appWidgetId) })
+        return hosted.view
     }
 }

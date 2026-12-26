@@ -1,14 +1,12 @@
 package app.habittracker
 
 import android.app.Application
-import androidx.glance.appwidget.updateAll
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.habittracker.data.HabitDb
 import app.habittracker.data.HabitRepository
-import app.habittracker.widget.CounterWidget
+import app.habittracker.widget.CounterWidgets
 import app.habittracker.widget.MidnightReceiver
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
@@ -24,7 +22,7 @@ class HabitApp : Application() {
         super.onCreate()
         MidnightReceiver.schedule(this, clock())
         // Repairs a widget whose midnight alarm never came.
-        scope.launch(Dispatchers.Default) { CounterWidget().updateAll(this@HabitApp) }
+        scope.launch { CounterWidgets.updateAll(this@HabitApp) }
     }
 
     val repository by lazy {
@@ -33,6 +31,6 @@ class HabitApp : Application() {
                 .databaseBuilder<HabitDb>(this, "habits.db")
                 .setDriver(AndroidSQLiteDriver())
                 .build()
-        HabitRepository(db, clock = { clock() }, onChange = { CounterWidget().updateAll(this) })
+        HabitRepository(db, clock = { clock() }, onChange = { CounterWidgets.updateAll(this) })
     }
 }

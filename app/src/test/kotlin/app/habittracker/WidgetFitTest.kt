@@ -1,20 +1,12 @@
 package app.habittracker
 
-import android.content.Intent
 import android.view.View
-import android.view.View.MeasureSpec
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.TextView
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
-import androidx.glance.appwidget.GlanceRemoteViews
 import app.habittracker.data.TrackerToday
 import app.habittracker.domain.Direction
 import app.habittracker.domain.Threshold
-import app.habittracker.widget.WidgetContent
-import kotlinx.coroutines.runBlocking
+import app.habittracker.widget.sizedViews
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,7 +17,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** The real views of the widget, measured with real text at the smallest and usual sizes. */
-@OptIn(ExperimentalGlanceRemoteViewsApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "xhdpi")
@@ -33,29 +24,16 @@ class WidgetFitTest {
     private val app = RuntimeEnvironment.getApplication()
 
     private fun render(
-        size: DpSize,
+        width: Float,
+        height: Float,
         tracker: TrackerToday,
     ): View {
-        val frame =
-            runBlocking {
-                GlanceRemoteViews().compose(app, size) { WidgetContent(tracker, Intent(), Intent()) }.remoteViews
-            }
-        val density = app.resources.displayMetrics.density
-        val width = (size.width.value * density).toInt()
-        val height = (size.height.value * density).toInt()
-        val root = frame.apply(app, FrameLayout(app))
-        root.measure(
-            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
-        )
-        root.layout(0, 0, width, height)
-        return root
+        val widget = HostedWidget(app, width, height)
+        widget.update(sizedViews(app, 1, tracker))
+        return widget.view
     }
 
-    private fun views(view: View): List<View> {
-        val children = (view as? ViewGroup)?.let { group -> (0 until group.childCount).map { group.getChildAt(it) } }
-        return listOf(view) + children.orEmpty().flatMap { views(it) }
-    }
+    private fun View.shown(): Boolean = visibility == View.VISIBLE && (parent as? View)?.shown() != false
 
     // Visible in full: one line, every digit, inside every view that holds it.
     private fun assertWhole(
@@ -79,34 +57,48 @@ class WidgetFitTest {
 
     @Test
     fun theCountIsNeverClipped() {
-        val sizes =
-            listOf(
-                DpSize(110.dp, 50.dp),
-                DpSize(160.dp, 50.dp),
-                DpSize(220.dp, 68.dp),
-                DpSize(110.dp, 120.dp),
-                DpSize(180.dp, 274.dp),
-            )
+        val sizes = listOf(110f to 50f, 160f to 50f, 220f to 68f, 110f to 120f, 180f to 274f)
         for (scale in listOf(1f, 1.3f)) {
             RuntimeEnvironment.setFontScale(scale)
-            for (size in sizes) {
+            for ((width, height) in sizes) {
                 for (count in listOf(7, 9999)) {
-                    val root = render(size, TrackerToday(1, "Cigarettes", Threshold(4, Direction.LIMIT), count))
-                    val text = views(root).filterIsInstance<TextView>().single { it.text.toString() == "$count" }
-                    assertWhole(text, "$count at $size, font $scale")
+                    val tracker = TrackerToday(1, "Cigarettes", Threshold(4, Direction.LIMIT), count)
+                    val text = render(width, height, tracker).findViewById<TextView>(R.id.count)
+                    assertEquals("$count", text.text.toString())
+                    assertWhole(text, "$count at $width x $height, font $scale")
+                    // Readable: never smaller than the labels around it.
+                    val density = text.resources.displayMetrics.density
+                    assertTrue("$count at $width x $height: ${text.textSize}", text.textSize >= 12 * density)
                 }
             }
         }
     }
 
     @Test
+    fun theTallCountIsCentredOverTheWholeWidget() {
+        for (width in listOf(110f, 220f)) {
+            val root = render(width, 180f, TrackerToday(1, "Water", null, 3))
+            val count = root.findViewById<TextView>(R.id.count)
+            val left = generateSequence<View>(count) { it.parent as? View }.takeWhile { it !== root }.sumOf { it.left }
+            assertEquals("$width", root.width / 2f, left + count.width / 2f, 1f)
+        }
+    }
+
+    @Test
     fun everyZoneIsAFingerWide() {
         val density = app.resources.displayMetrics.density
-        for (size in listOf(DpSize(110.dp, 50.dp), DpSize(160.dp, 50.dp), DpSize(180.dp, 274.dp))) {
+        for ((width, height) in listOf(110f to 50f, 160f to 50f, 110f to 120f, 180f to 274f)) {
             val zones =
-                views(render(size, TrackerToday(1, "Water", null, 3))).filter { it.contentDescription != null }
-            assertEquals("$size", if (size.width < 160.dp) 2 else 3, zones.size)
-            zones.forEach { assertTrue("${it.contentDescription} at $size", it.width >= 48 * density) }
+                allViews(render(width, height, TrackerToday(1, "Water", null, 3)))
+                    .filter { it.contentDescription != null && it.shown() }
+            assertEquals("$width x $height", if (width < 160f && height < 120f) 2 else 3, zones.size)
+            zones.forEach { assertTrue("${it.contentDescription} at $width", it.width >= 48 * density) }
+            // Above the minimum height the title and the minus are a finger high too.
+            if (height >= 120f) {
+                zones.filter { it.id != R.id.add }.forEach {
+                    assertTrue("${it.contentDescription} at $height", it.height >= 48 * density)
+                }
+            }
         }
     }
 }

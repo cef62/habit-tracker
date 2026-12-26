@@ -6,10 +6,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import androidx.glance.appwidget.updateAll
 import app.habittracker.HabitApp
 import app.habittracker.domain.nextMidnight
-import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 
 /** Runs at local midnight, after boot and when the clock or the time zone changes. */
@@ -18,16 +16,10 @@ class MidnightReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        val app = context.applicationContext as HabitApp
-        schedule(context, app.clock())
-        val pending = goAsync()
-        app.scope.launch {
-            try {
-                app.repository.refreshDay()
-                CounterWidget().updateAll(app)
-            } finally {
-                pending?.finish()
-            }
+        schedule(context, (context.applicationContext as HabitApp).clock())
+        inBackground(context) { app ->
+            app.repository.refreshDay()
+            CounterWidgets.updateAll(app)
         }
     }
 

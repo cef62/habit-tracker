@@ -28,11 +28,12 @@ One module, `:app`, package and application id `app.habittracker`. minSdk 26, ta
 | `domain/` | Pure logic: thresholds and levels, history ranges and bars, the next local midnight |
 | `data/` | Room 3 database and `HabitRepository`, the only way to read or change counts. Schema in `app/schemas/` |
 | `ui/` | Compose screens. `LevelColors.kt` holds the colour rule that the app and the widget share |
-| `widget/` | Glance widget, its configuration activity and the midnight refresh |
+| `widget/` | RemoteViews widget, its tap receiver, configuration activity and the midnight refresh |
 
 `HabitApp` holds the one repository. Every write updates all widgets, and so does starting the app. Both widget
-receivers use the same `CounterWidget`. Widget tests must let time pass on the main looper (`idleFor`), and must not
-block it in `runBlocking` while Glance needs it.
+receivers draw the same widget (`CounterWidgets`). An update must never add or remove a view, or a press in progress is
+lost (ADR 0004). Widget tests must let time pass on the main looper (`idleFor`), and use `HostedWidget`, the
+framework's own host: Robolectric's picks no size.
 
 ## Commands
 
