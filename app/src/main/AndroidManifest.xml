@@ -35,13 +35,26 @@
 
         <receiver
             android:name=".widget.CounterWidgetReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/counter_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.SmallCounterWidgetReceiver"
+            android:exported="true"
+            android:label="@string/small_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/small_counter_widget_info" />
         </receiver>
 
         <receiver

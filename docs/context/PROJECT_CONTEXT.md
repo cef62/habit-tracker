@@ -10,7 +10,8 @@ An Android app that counts how often a habit is repeated each day. The first use
 - A threshold is a limit to stay under (worse as you get nearer) or a goal to reach (better as you get nearer). The
   counter changes visually when it is far from, near or past the threshold.
 - History of one tracker over day, week, month and 6 months.
-- A home screen widget shows one tracker, and a tap adds one. Removing one is possible only in the app.
+- A home screen widget shows one tracker. It adds one, removes today's latest, or opens the tracker in the app. The
+  picker offers it at 2 x 2 and at 3 x 1; the layout follows the size.
 - Android only, installed over adb or from an APK on a few phones. No store release.
 
 ## Status
@@ -29,7 +30,9 @@ One module, `:app`, package and application id `app.habittracker`. minSdk 26, ta
 | `ui/` | Compose screens. `LevelColors.kt` holds the colour rule that the app and the widget share |
 | `widget/` | Glance widget, its configuration activity and the midnight refresh |
 
-`HabitApp` holds the one repository. Every write updates all widgets.
+`HabitApp` holds the one repository. Every write updates all widgets, and so does starting the app. Both widget
+receivers use the same `CounterWidget`. Widget tests must let time pass on the main looper (`idleFor`), and must not
+block it in `runBlocking` while Glance needs it.
 
 ## Commands
 

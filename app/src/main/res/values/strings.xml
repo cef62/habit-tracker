@@ -40,7 +40,12 @@
     <string name="threshold_line">Dashed line: the daily threshold, %d.</string>
     <string name="chart_summary">Bar chart, %1$s. Total %2$d, highest bar %3$d.</string>
 
-    <string name="widget_description">One tracker on your home screen. Tap to add one.</string>
+    <string name="widget_label">Counter</string>
+    <string name="widget_description">A large counter for one tracker, with add and remove.</string>
+    <string name="small_widget_label">Counter, one row</string>
+    <string name="small_widget_description">A slim counter for one tracker that fits in a single row.</string>
+    <string name="open_tracker">Open %s</string>
+    <string name="nothing_to_remove">Nothing to remove from %s</string>
     <string name="choose_tracker">Choose a tracker</string>
     <string name="no_trackers">Create a tracker first, then choose it here.</string>
     <string name="open_app">Open Habit tracker</string>

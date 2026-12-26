@@ -6,8 +6,13 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.action.actionParametersOf
+import androidx.glance.appwidget.testing.unit.GlanceAppWidgetUnitTest
+import androidx.glance.appwidget.testing.unit.hasRunCallbackClickAction
 import androidx.glance.appwidget.testing.unit.hasStartActivityClickAction
 import androidx.glance.appwidget.testing.unit.runGlanceAppWidgetUnitTest
 import androidx.glance.testing.unit.hasContentDescription
@@ -18,9 +23,12 @@ import app.habittracker.domain.Threshold
 import app.habittracker.widget.AddTapAction
 import app.habittracker.widget.CounterWidgetReceiver
 import app.habittracker.widget.MidnightReceiver
+import app.habittracker.widget.NoAction
+import app.habittracker.widget.RemoveTapAction
 import app.habittracker.widget.WidgetConfigActivity
 import app.habittracker.widget.WidgetContent
 import app.habittracker.widget.configureIntent
+import app.habittracker.widget.openIntent
 import app.habittracker.widget.trackerIdParameter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -80,7 +88,7 @@ class WidgetTest {
         val configure = Intent(app, WidgetConfigActivity::class.java)
         runGlanceAppWidgetUnitTest {
             setContext(app)
-            provideComposable { WidgetContent(tracker, configure) }
+            provideComposable { WidgetContent(tracker, configure, Intent()) }
             onNode(hasText("Choose a tracker")).assertExists()
             onNode(hasStartActivityClickAction(configure)).assertExists()
         }
@@ -124,25 +132,75 @@ class WidgetTest {
         assertEquals(Activity.RESULT_CANCELED, shadowOf(activity).resultCode)
     }
 
+    private val tall = DpSize(160.dp, 150.dp)
+    private val row = DpSize(220.dp, 68.dp)
+    private val narrowRow = DpSize(110.dp, 50.dp)
+    private val open = Intent(app, MainActivity::class.java).setData(Uri.parse("habittracker://tracker/1/1"))
+
+    private fun widget(
+        size: DpSize,
+        tracker: TrackerToday,
+        check: GlanceAppWidgetUnitTest.() -> Unit,
+    ) = runGlanceAppWidgetUnitTest {
+        setContext(app)
+        setAppWidgetSize(size)
+        provideComposable { WidgetContent(tracker, Intent(), open) }
+        check()
+    }
+
+    private val id = actionParametersOf(trackerIdParameter to 1L)
+
     @Test
     fun aCountPastItsLimitSaysByHowMuch() =
-        runGlanceAppWidgetUnitTest {
-            setContext(app)
-            provideComposable {
-                WidgetContent(TrackerToday(1, "Cigarettes", Threshold(4, Direction.LIMIT), 7), Intent())
-            }
+        widget(tall, TrackerToday(1, "Cigarettes", Threshold(4, Direction.LIMIT), 7)) {
             onNode(hasText("of 4  +3 over")).assertExists()
             onNode(hasContentDescription("Add one to Cigarettes 7 of 4 +3 over")).assertExists()
         }
 
     @Test
     fun aReachedGoalIsTicked() =
-        runGlanceAppWidgetUnitTest {
-            setContext(app)
-            provideComposable { WidgetContent(TrackerToday(1, "Water", Threshold(2, Direction.GOAL), 2), Intent()) }
-            onNode(hasText("of 2  ✓")).assertExists()
+        widget(row, TrackerToday(1, "Water", Threshold(2, Direction.GOAL), 2)) {
+            onNode(hasText("of 2 ✓")).assertExists()
             onNode(hasContentDescription("Add one to Water 2 of 2 Goal reached")).assertExists()
         }
+
+    @Test
+    fun bothLayoutsAddRemoveAndOpen() {
+        for (size in listOf(tall, row)) {
+            widget(size, TrackerToday(1, "Water", null, 3)) {
+                onNode(hasContentDescription("Add one to Water 3"))
+                    .assert(hasRunCallbackClickAction<AddTapAction>(id))
+                onNode(hasContentDescription("Remove one from Water"))
+                    .assert(hasRunCallbackClickAction<RemoveTapAction>(id))
+                onNode(hasContentDescription("Open Water")).assert(hasStartActivityClickAction(open))
+            }
+        }
+    }
+
+    @Test
+    fun atZeroTheMinusDoesNothing() {
+        for (size in listOf(tall, row, narrowRow)) {
+            widget(size, TrackerToday(1, "Water", null, 0)) {
+                onNode(hasContentDescription("Nothing to remove from Water"))
+                    .assert(hasRunCallbackClickAction<NoAction>())
+            }
+        }
+    }
+
+    @Test
+    fun withoutRoomForThreeZonesOnlyOpenIsDropped() =
+        widget(narrowRow, TrackerToday(1, "Water", Threshold(4, Direction.LIMIT), 7)) {
+            onNode(hasContentDescription("Add one to Water 7 of 4 +3 over")).assertExists()
+            onNode(hasContentDescription("Remove one from Water")).assertExists()
+            onNode(hasContentDescription("Open Water")).assertDoesNotExist()
+            onNode(hasText("+3 over")).assertDoesNotExist()
+        }
+
+    @Test
+    fun twoWidgetsOpenTheirOwnTracker() {
+        assertFalse(openIntent(app, 1, 1).filterEquals(openIntent(app, 2, 2)))
+        assertFalse(openIntent(app, 1, 1).filterEquals(openIntent(app, 1, 2)))
+    }
 
     @Test
     fun theAlarmIsSetForTheNextLocalMidnight() {

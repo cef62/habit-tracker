@@ -5,11 +5,14 @@ import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.os.Looper
+import android.util.SizeF
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -24,10 +27,12 @@ import app.habittracker.domain.nextMidnight
 import app.habittracker.widget.CounterWidget
 import app.habittracker.widget.CounterWidgetReceiver
 import app.habittracker.widget.MidnightReceiver
+import app.habittracker.widget.SmallCounterWidgetReceiver
 import app.habittracker.widget.WidgetConfigActivity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -37,6 +42,8 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 import java.time.Duration
 import java.time.ZonedDateTime
 
@@ -55,12 +62,24 @@ class WidgetWiringTest {
         app.clock = { now }
     }
 
-    private var nextId = 1
+    // Glance keeps its stores for the whole test JVM, so an id is never used twice.
+    private companion object {
+        var nextId = 1
+    }
 
     // Bound as a launcher does it, then announced to the receiver.
     private fun place(receiver: Class<out android.appwidget.AppWidgetProvider>): Int {
         val id = nextId++
-        widgets.addBoundWidget(id, AppWidgetProviderInfo().apply { provider = ComponentName(app, receiver) })
+        val oneRow = receiver == SmallCounterWidgetReceiver::class.java
+        widgets.addBoundWidget(
+            id,
+            // Sizes in dp and px alike: the test screen is mdpi.
+            AppWidgetProviderInfo().apply {
+                provider = ComponentName(app, receiver)
+                minWidth = 220
+                minHeight = if (oneRow) 68 else 180
+            },
+        )
         app.sendBroadcast(
             Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
                 .setComponent(ComponentName(app, receiver))
@@ -121,9 +140,27 @@ class WidgetWiringTest {
         texts(appWidgetId).containsAll(expected.toList())
     }
 
-    private fun tap(appWidgetId: Int) {
-        waitFor { views(widgets.getViewFor(appWidgetId)).any { it.hasOnClickListeners() } }
-        views(widgets.getViewFor(appWidgetId)).first { it.hasOnClickListeners() }.performClick()
+    private fun zone(
+        root: View?,
+        spoken: String,
+    ) = views(root).firstOrNull { it.contentDescription?.startsWith(spoken) == true }
+
+    private fun waitForZone(
+        appWidgetId: Int,
+        spoken: String,
+    ) = waitFor({ "No zone $spoken" }) { zone(widgets.getViewFor(appWidgetId), spoken) != null }
+
+    // As a finger would: the click lands on the zone or on what holds it.
+    private fun click(view: View) =
+        generateSequence(view) { it.parent as? View }.first { it.hasOnClickListeners() }.performClick()
+
+    // Clicks the zone a screen reader would call [spoken].
+    private fun tap(
+        appWidgetId: Int,
+        spoken: String = "Add one to",
+    ) {
+        waitForZone(appWidgetId, spoken)
+        click(zone(widgets.getViewFor(appWidgetId), spoken)!!)
     }
 
     // Ends the Glance sessions, which would otherwise follow the database on their own.
@@ -145,12 +182,53 @@ class WidgetWiringTest {
         shadowOf(app.getSystemService(AlarmManager::class.java)).peekNextScheduledAlarm()?.triggerAtMs
 
     @Test
-    fun aPlacedWidgetIsChosenTappedAndRestartedAtMidnight() {
-        runBlocking { app.repository.create("Water", null) }
-        val widget = place(CounterWidgetReceiver::class.java)
+    fun aPlacedWidgetIsChosenTappedAndRestartedAtMidnight() = wholePath(CounterWidgetReceiver::class.java)
+
+    @Test
+    fun theOneRowWidgetGoesTheSamePath() = wholePath(SmallCounterWidgetReceiver::class.java)
+
+    @Test
+    fun minusAndOpenWorkOnAPlacedWidget() {
+        val water = runBlocking { app.repository.create("Water", null) }
+        val widget = place(SmallCounterWidgetReceiver::class.java)
         waitForText(widget, "Choose a tracker")
         choose(widget, "Water")
-        waitForText(widget, "Water", "0")
+        waitForText(widget, "0")
+
+        // Nothing is added, removed or opened by a disabled minus.
+        tap(widget, "Nothing to remove")
+        repeat(10) { idle() }
+        assertEquals(
+            0,
+            runBlocking {
+                app.repository
+                    .tracker(water)
+                    .first()
+                    ?.count
+            },
+        )
+        assertNull(shadowOf(app).nextStartedActivity)
+
+        tap(widget)
+        waitForText(widget, "1")
+        tap(widget, "Remove one from")
+        waitForText(widget, "0")
+
+        // The open zone needs a wider widget than the test host shows.
+        click(zone(firstFrame(widget), "Open Water")!!)
+        waitFor { shadowOf(app).peekNextStartedActivity() != null }
+        val started = shadowOf(app).nextStartedActivity
+        assertEquals(MainActivity::class.java.name, started.component?.className)
+        assertEquals(water, started.getLongExtra(MainActivity.EXTRA_TRACKER_ID, 0))
+    }
+
+    private fun wholePath(receiver: Class<out android.appwidget.AppWidgetProvider>) {
+        runBlocking { app.repository.create("Water", null) }
+        val widget = place(receiver)
+        waitForText(widget, "Choose a tracker")
+        choose(widget, "Water")
+        // The test host shows the smallest layout, which has no visible title: the add zone says it.
+        waitForZone(widget, "Add one to Water 0")
 
         endSessions()
         tap(widget)
@@ -177,17 +255,26 @@ class WidgetWiringTest {
         waitForText(widget, "0")
 
         // The very first frame already shows the tracker, not the invitation to choose one.
-        assertTrue(firstFrame(widget).toString(), "Water" in firstFrame(widget))
+        assertTrue(texts(firstFrame(widget)).toString(), "Water" in texts(firstFrame(widget)))
     }
 
+    // What provideGlance draws first, on a widget of 220 by 68 dp.
     @OptIn(androidx.glance.ExperimentalGlanceApi::class)
-    private fun firstFrame(appWidgetId: Int): List<String> {
+    private fun firstFrame(appWidgetId: Int): View {
         val id = GlanceAppWidgetManager(app).getGlanceIdBy(appWidgetId)
         val frame =
             runBlocking {
                 val state = getAppWidgetState(app, PreferencesGlanceStateDefinition, id)
                 CounterWidget().runComposition(app, id, state = state).first()
             }
-        return texts(frame.apply(app, FrameLayout(app)))
+        // One frame holds every size, and only a real host says which one it is.
+        val sized =
+            ReflectionHelpers.callInstanceMethod<RemoteViews>(
+                frame,
+                "getRemoteViewsToApply",
+                ClassParameter.from(Context::class.java, app),
+                ClassParameter.from(SizeF::class.java, SizeF(220f, 68f)),
+            )
+        return sized.apply(app, FrameLayout(app))
     }
 }

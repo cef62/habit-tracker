@@ -2,6 +2,7 @@ package app.habittracker.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.habittracker.data.HabitRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private enum class Screen { DASHBOARD, FORM, HISTORY }
@@ -23,6 +25,8 @@ private const val NEW = 0L
 fun HabitTrackerApp(
     repository: HabitRepository,
     scope: CoroutineScope,
+    requested: Long? = null,
+    onRequestShown: () -> Unit = {},
 ) {
     var screen by rememberSaveable { mutableStateOf(Screen.DASHBOARD) }
     var id by rememberSaveable { mutableLongStateOf(NEW) }
@@ -47,6 +51,14 @@ fun HabitTrackerApp(
         id = tracker
     }
     val back = { show(if (screen == Screen.FORM && id != NEW) Screen.HISTORY else Screen.DASHBOARD) }
+    LaunchedEffect(requested) {
+        if (requested != null) {
+            // Deleted since the widget was drawn: nothing to show but the dashboard.
+            val exists = repository.tracker(requested).first() != null
+            show(if (exists) Screen.HISTORY else Screen.DASHBOARD, requested)
+            onRequestShown()
+        }
+    }
     BackHandler(enabled = screen != Screen.DASHBOARD, onBack = back)
 
     HabitTheme {

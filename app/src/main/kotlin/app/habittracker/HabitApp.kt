@@ -8,6 +8,7 @@ import app.habittracker.data.HabitDb
 import app.habittracker.data.HabitRepository
 import app.habittracker.widget.CounterWidget
 import app.habittracker.widget.MidnightReceiver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
@@ -23,7 +24,7 @@ class HabitApp : Application() {
         super.onCreate()
         MidnightReceiver.schedule(this, clock())
         // Repairs a widget whose midnight alarm never came.
-        scope.launch { CounterWidget().updateAll(this@HabitApp) }
+        scope.launch(Dispatchers.Default) { CounterWidget().updateAll(this@HabitApp) }
     }
 
     val repository by lazy {

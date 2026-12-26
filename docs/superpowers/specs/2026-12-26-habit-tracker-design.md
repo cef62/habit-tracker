@@ -14,7 +14,9 @@ Approved by the owner on 2026-12-26. Items marked "builder's call" were filled i
   removes today's latest tap and never goes below zero.
 - **Dashboard:** the start screen. Shows the counters with plus and minus, and creates new ones.
 - **History:** day by hour, week and month by day, 6 months by week, for one tracker.
-- **Widget:** one tracker per widget, chosen when it is placed. Same colours. A tap adds one. No minus.
+- **Widget:** one tracker per widget, chosen when it is placed. Same colours. Three tap zones: add (the count and
+  everything else), minus (today's latest tap) and open (the title, to the tracker's history). Offered at 2 x 2 and in
+  one row at 3 x 1; the layout follows the size, and a narrow one-row widget drops the open zone.
 - **Editing:** rename a tracker, change its threshold, or delete it with its history after a confirmation.
 
 ## Builder's calls
