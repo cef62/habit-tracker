@@ -102,6 +102,9 @@ interface HabitDao {
         day: Long,
     )
 
+    @Query("SELECT MIN(day) FROM tap WHERE trackerId = :id")
+    fun firstDay(id: Long): Flow<Long?>
+
     @Query(
         "SELECT day, hour, COUNT(*) AS count FROM tap " +
             "WHERE trackerId = :id AND day BETWEEN :first AND :last GROUP BY day, hour",

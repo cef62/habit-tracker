@@ -9,15 +9,21 @@ import app.habittracker.data.HabitRepository
 import app.habittracker.widget.CounterWidget
 import app.habittracker.widget.MidnightReceiver
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 
 class HabitApp : Application() {
     // Writes started by a screen must finish even when that screen goes away.
     val scope = MainScope()
 
+    // Replaced by tests, which need another day.
+    var clock: () -> ZonedDateTime = { ZonedDateTime.now() }
+
     override fun onCreate() {
         super.onCreate()
-        MidnightReceiver.schedule(this, ZonedDateTime.now())
+        MidnightReceiver.schedule(this, clock())
+        // Repairs a widget whose midnight alarm never came.
+        scope.launch { CounterWidget().updateAll(this@HabitApp) }
     }
 
     val repository by lazy {
@@ -26,6 +32,6 @@ class HabitApp : Application() {
                 .databaseBuilder<HabitDb>(this, "habits.db")
                 .setDriver(AndroidSQLiteDriver())
                 .build()
-        HabitRepository(db, clock = { ZonedDateTime.now() }, onChange = { CounterWidget().updateAll(this) })
+        HabitRepository(db, clock = { clock() }, onChange = { CounterWidget().updateAll(this) })
     }
 }

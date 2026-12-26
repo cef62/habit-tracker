@@ -71,6 +71,7 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.glance.appwidget.testing)
+    testImplementation(libs.work.testing)
     // The empty activity that Compose UI tests start in.
     debugImplementation(libs.compose.ui.test.manifest)
 }

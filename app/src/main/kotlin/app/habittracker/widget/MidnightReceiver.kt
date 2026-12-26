@@ -18,8 +18,8 @@ class MidnightReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        schedule(context, ZonedDateTime.now())
         val app = context.applicationContext as HabitApp
+        schedule(context, app.clock())
         val pending = goAsync()
         app.scope.launch {
             try {

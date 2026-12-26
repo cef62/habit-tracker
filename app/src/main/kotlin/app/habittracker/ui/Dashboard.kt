@@ -28,6 +28,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -40,9 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.habittracker.R
 import app.habittracker.data.TrackerToday
-import app.habittracker.domain.Direction
-import app.habittracker.domain.Level
-import app.habittracker.domain.levelOf
+import app.habittracker.domain.goalReached
+import app.habittracker.domain.overLimit
 
 // Tabular digits keep the count from shifting sideways as it changes.
 private val countStyle =
@@ -123,33 +123,15 @@ private fun TrackerCard(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(tracker.count.toString(), Modifier.alignByBaseline(), style = countStyle)
-                // One line whatever the state: a second one would push the buttons down under a quick second tap.
                 tracker.threshold?.let { threshold ->
-                    val level = levelOf(tracker.count, threshold)
-                    val reached = stringResource(R.string.goal_reached)
-                    val (status, spoken) =
-                        when {
-                            threshold.direction == Direction.LIMIT && level == Level.PAST ->
-                                stringResource(R.string.over_limit, tracker.count - threshold.value) to null
-                            threshold.direction == Direction.GOAL && (level == Level.REACHED || level == Level.PAST) ->
-                                "✓" to reached
-                            else -> null to null
-                        }
                     Text(
                         stringResource(R.string.of_threshold, threshold.value),
                         Modifier.alignByBaseline(),
                         style = MaterialTheme.typography.titleLarge,
                     )
-                    if (status != null) {
-                        Text(
-                            status,
-                            Modifier.alignByBaseline().semantics { spoken?.let { contentDescription = it } },
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                        )
-                    }
                 }
             }
+            Status(tracker)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(
                     onClick = { onRemove(tracker.id) },
@@ -176,4 +158,26 @@ private fun TrackerCard(
             }
         }
     }
+}
+
+// Its line is there even when empty: a line that appears would push the buttons down under a quick second tap.
+@Composable
+private fun Status(tracker: TrackerToday) {
+    val over = tracker.threshold?.let { overLimit(tracker.count, it) } ?: 0
+    val reached = tracker.threshold?.let { goalReached(tracker.count, it) } == true
+    val spoken = stringResource(R.string.goal_reached)
+    val style = MaterialTheme.typography.titleLarge
+    Text(
+        when {
+            over > 0 -> stringResource(R.string.over_limit, over)
+            reached -> "✓"
+            else -> ""
+        },
+        // A fixed height, since the check mark's fallback font is taller than the other text.
+        Modifier
+            .height(with(LocalDensity.current) { style.lineHeight.toDp() })
+            .semantics { if (reached) contentDescription = spoken },
+        style = style,
+        maxLines = 1,
+    )
 }

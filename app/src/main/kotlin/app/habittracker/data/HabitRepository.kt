@@ -65,6 +65,9 @@ class HabitRepository(
             }
         }
 
+    /** The day of the tracker's first tap ever, or null before it. */
+    fun firstTapDay(id: Long): Flow<LocalDate?> = dao.firstDay(id).map { it?.let(LocalDate::ofEpochDay) }
+
     suspend fun add(id: Long) =
         write {
             val now = clock()

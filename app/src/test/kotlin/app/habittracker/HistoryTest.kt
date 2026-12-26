@@ -3,6 +3,7 @@ package app.habittracker
 import app.habittracker.domain.HourCount
 import app.habittracker.domain.Range
 import app.habittracker.domain.bars
+import app.habittracker.domain.dailyAverage
 import app.habittracker.domain.firstDay
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -37,6 +38,15 @@ class HistoryTest {
             val outside = listOf(HourCount(first.minusDays(1), 23, 100), HourCount(today.plusDays(1), 0, 100))
             assertEquals("$range", 9, bars(range, today, inside + outside).sumOf { it.count })
         }
+    }
+
+    @Test
+    fun theAverageStartsAtTheFirstTap() {
+        val weekStart = Range.WEEK.firstDay(today)
+        assertEquals(0.0, dailyAverage(0, weekStart, null, today), 0.0)
+        assertEquals(20.0, dailyAverage(20, weekStart, today, today), 0.0)
+        assertEquals(5.0, dailyAverage(20, weekStart, today.minusDays(3), today), 0.0)
+        assertEquals(2.0, dailyAverage(14, weekStart, today.minusYears(1), today), 0.0)
     }
 
     @Test

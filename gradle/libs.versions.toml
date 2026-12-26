@@ -9,6 +9,8 @@ activity = "1.13.0"
 room3 = "3.0.3"
 androidxSqlite = "2.7.1"
 glance = "1.2.0"
+# The WorkManager that Glance brings, for its test initialiser.
+work = "2.7.1"
 junit = "4.13.2"
 robolectric = "4.18.1"
 # Compose 1.13 needs compileSdk 37.1+ (minor SDK release). targetSdk stays 36.
@@ -29,6 +31,7 @@ room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room
 sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "androidxSqlite" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 glance-appwidget-testing = { module = "androidx.glance:glance-appwidget-testing", version.ref = "glance" }
+work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 

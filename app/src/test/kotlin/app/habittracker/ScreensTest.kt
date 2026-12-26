@@ -2,16 +2,20 @@ package app.habittracker
 
 import android.os.Looper
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room3.Room
@@ -165,7 +169,8 @@ class ScreensTest {
         assertTrue(!exists(hasText("a day on average", substring = true)))
         compose.onNodeWithText("Week").performClick()
         await("Total 3")
-        await("0.4 a day on average")
+        // Two taps today and one three days ago: the average starts at the first tap, four days back.
+        await("0.8 a day on average")
         awaitLabel("Bar chart, Week. Total 3, highest bar 2. Dashed line: the daily threshold, 8.")
         compose.onNodeWithText("6 months").performClick()
         awaitLabel("Bar chart, 6 months. Total 3, highest bar 3.")
@@ -179,6 +184,58 @@ class ScreensTest {
         now = now.plusDays(1)
         repository.refreshDay()
         await("0")
+    }
+
+    @Test
+    fun aNewTrackerIsAveragedOverOneDay() {
+        runBlocking {
+            val id = repository.create("Water", null)
+            repeat(20) { repository.add(id) }
+        }
+        start()
+        await("Water")
+        compose.onNodeWithText("Water").performClick()
+        compose.onNodeWithText("Week").performClick()
+        await("20.0 a day on average")
+    }
+
+    @Test
+    fun comingBackFromEditKeepsTheRange() {
+        runBlocking { repository.create("Water", null) }
+        start()
+        await("Water")
+        compose.onNodeWithText("Water").performClick()
+        compose.onNodeWithText("Month").performClick()
+        compose.onNodeWithText("Edit").performClick()
+        await("Edit tracker")
+        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithText("Month").assertIsSelected()
+    }
+
+    @Test
+    fun theDashboardKeepsItsScrollPosition() {
+        runBlocking { (1..8).forEach { repository.create("Tracker $it", null) } }
+        start()
+        await("Tracker 1")
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(7)
+        compose.onNodeWithText("Tracker 8").performClick()
+        await("Back")
+        compose.onNodeWithText("Back").performClick()
+        await("Tracker 8")
+        compose.onNodeWithText("Tracker 8").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFormOpenedAgainStartsEmpty() {
+        start()
+        await("Create tracker")
+        compose.onNodeWithText("Create tracker").performClick()
+        compose.onNodeWithText("Title").performTextInput("Water")
+        compose.onNodeWithText("Back").performClick()
+        await("Create tracker")
+        compose.onNodeWithText("Create tracker").performClick()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        assertTrue(!exists(hasText("Water")))
     }
 
     @Test

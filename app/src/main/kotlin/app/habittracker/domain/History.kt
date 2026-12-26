@@ -4,6 +4,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
 enum class Range { DAY, WEEK, MONTH, SIX_MONTHS }
@@ -56,3 +57,16 @@ fun bars(
 
 // Start of the next day, which is not 00:00 where the clocks jump over midnight.
 fun nextMidnight(now: ZonedDateTime): ZonedDateTime = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+
+// Days before the first tap ever are not days of this habit, so they do not water the average down.
+fun dailyAverage(
+    total: Int,
+    rangeStart: LocalDate,
+    firstTap: LocalDate?,
+    today: LocalDate,
+): Double {
+    if (firstTap == null) return 0.0
+    val days = ChronoUnit.DAYS.between(maxOf(rangeStart, firstTap), today) + 1
+    // A clock set back can leave the first tap in the future.
+    return total.toDouble() / days.coerceAtLeast(1)
+}

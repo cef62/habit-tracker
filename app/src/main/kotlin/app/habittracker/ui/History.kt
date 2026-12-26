@@ -42,10 +42,10 @@ import app.habittracker.R
 import app.habittracker.data.HabitRepository
 import app.habittracker.domain.Bar
 import app.habittracker.domain.Range
-import kotlinx.coroutines.flow.map
+import app.habittracker.domain.dailyAverage
+import kotlinx.coroutines.flow.combine
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 
 private val Range.label
     get() =
@@ -69,7 +69,7 @@ fun History(
     // The range travels with its bars, so the old bars are never drawn under a new range's labels.
     val history by remember(id, range) {
         val shown = range
-        repository.history(id, shown).map { shown to it }
+        repository.history(id, shown).combine(repository.firstTapDay(id)) { bars, first -> Triple(shown, bars, first) }
     }.collectAsStateWithLifecycle(null)
 
     Scaffold(
@@ -102,11 +102,11 @@ fun History(
                     }
                 }
             }
-            history?.let { (shown, bars) ->
+            history?.let { (shown, bars, firstTap) ->
                 // Only Week and Month have one bar per day, which a daily threshold can be compared with.
                 val threshold =
                     tracker?.threshold?.value?.takeIf { shown == Range.WEEK || shown == Range.MONTH }
-                Summary(shown, bars, repository.today())
+                Summary(shown, bars, firstTap, repository.today())
                 Chart(shown, bars, threshold)
             }
         }
@@ -117,14 +117,15 @@ fun History(
 private fun Summary(
     range: Range,
     bars: List<Bar>,
+    firstTap: LocalDate?,
     today: LocalDate,
 ) {
     val total = bars.sumOf { it.count }
     Column {
         Text(stringResource(R.string.total, total), style = MaterialTheme.typography.displaySmall)
         if (range != Range.DAY) {
-            val days = ChronoUnit.DAYS.between(bars.first().start.toLocalDate(), today) + 1
-            Text(stringResource(R.string.daily_average, total.toDouble() / days))
+            val average = dailyAverage(total, bars.first().start.toLocalDate(), firstTap, today)
+            Text(stringResource(R.string.daily_average, average))
         }
     }
 }

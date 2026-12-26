@@ -45,6 +45,8 @@ import androidx.glance.text.TextStyle
 import app.habittracker.HabitApp
 import app.habittracker.R
 import app.habittracker.data.TrackerToday
+import app.habittracker.domain.goalReached
+import app.habittracker.domain.overLimit
 import app.habittracker.ui.levelColors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -81,10 +83,12 @@ class CounterWidget : GlanceAppWidget() {
     }
 }
 
-private fun configureIntent(
+internal fun configureIntent(
     context: Context,
     appWidgetId: Int,
 ) = Intent(context, WidgetConfigActivity::class.java)
+    // A fresh task of its own (see its empty taskAffinity), so finishing returns to the home screen.
+    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
     // Extras alone do not tell two pending intents apart.
     .setData(Uri.parse("habittracker://widget/$appWidgetId"))
@@ -99,6 +103,17 @@ fun WidgetContent(
     val light = levelColors(count, tracker?.threshold, dark = false)
     val dark = levelColors(count, tracker?.threshold, dark = true)
     val content = ColorProvider(day = light.content, night = dark.content)
+    val threshold = tracker?.threshold
+    val over = threshold?.let { overLimit(count, it) } ?: 0
+    val reached = threshold?.let { goalReached(count, it) } == true
+    val of = threshold?.let { context.getString(R.string.of_threshold, it.value) }
+    val status =
+        when {
+            over > 0 -> context.getString(R.string.over_limit, over)
+            reached -> "✓"
+            else -> null
+        }
+    val spokenStatus = if (reached) context.getString(R.string.goal_reached) else status
     val label = TextStyle(color = content, fontSize = 14.sp, textAlign = TextAlign.Center)
 
     Column(
@@ -123,7 +138,8 @@ fun WidgetContent(
                             listOfNotNull(
                                 context.getString(R.string.add_one, tracker.title),
                                 tracker.count.toString(),
-                                tracker.threshold?.let { context.getString(R.string.of_threshold, it.value) },
+                                of,
+                                spokenStatus,
                             ).joinToString(" ")
                         }
                 },
@@ -138,7 +154,7 @@ fun WidgetContent(
                 tracker.count.toString(),
                 style = TextStyle(color = content, fontSize = 40.sp, fontWeight = FontWeight.Bold),
             )
-            tracker.threshold?.let { Text(context.getString(R.string.of_threshold, it.value), style = label) }
+            of?.let { Text(listOfNotNull(it, status).joinToString("  "), style = label, maxLines = 1) }
         }
     }
 }

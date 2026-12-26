@@ -23,3 +23,14 @@ fun levelOf(
     }
 
 fun parseThreshold(text: String): Int? = text.toIntOrNull()?.takeIf { it in 1..9999 }
+
+// What the app and the widget write beside the count once a threshold is met.
+fun overLimit(
+    count: Int,
+    threshold: Threshold,
+): Int = if (threshold.direction == Direction.LIMIT) (count - threshold.value).coerceAtLeast(0) else 0
+
+fun goalReached(
+    count: Int,
+    threshold: Threshold,
+): Boolean = threshold.direction == Direction.GOAL && count >= threshold.value

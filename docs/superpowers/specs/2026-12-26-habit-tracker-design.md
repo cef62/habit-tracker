@@ -23,7 +23,9 @@ Approved by the owner on 2026-12-26. Items marked "builder's call" were filled i
 - Day is today. Week is the last 7 days, month the last 30, 6 months the last 26 weeks (Monday to Sunday). Each ends today.
 - A tap belongs to the local date and hour at the moment it was made, so travel does not move old taps.
 - Colour is never the only signal: the count and threshold are always shown as text.
-- Android backup is off, so data stays on the phone.
+- There is no cloud backup. Android 12 and later may still copy the data in a direct phone-to-phone transfer.
+- The daily average counts the days from the later of the range's first day and the tracker's first tap ever, to today.
+  Today alone counts as one day, and a tracker never tapped averages 0.
 
 ## Out of scope
 

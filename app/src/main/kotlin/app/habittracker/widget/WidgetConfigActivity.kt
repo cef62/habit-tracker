@@ -44,7 +44,8 @@ class WidgetConfigActivity : ComponentActivity() {
         val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
         // Leaving without a choice cancels placing the widget.
         setResult(RESULT_CANCELED, result)
-        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+        // Null for no id and for one that is not ours: the activity is exported for the launcher.
+        if (AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId) == null) {
             finish()
             return
         }
@@ -75,7 +76,11 @@ class WidgetConfigActivity : ComponentActivity() {
                             Text(stringResource(R.string.no_trackers))
                             Button(
                                 onClick = {
-                                    startActivity(Intent(this@WidgetConfigActivity, MainActivity::class.java))
+                                    // Its own task: this one is not the app's.
+                                    startActivity(
+                                        Intent(this@WidgetConfigActivity, MainActivity::class.java)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
                                 },
                             ) {
                                 Text(stringResource(R.string.open_app))
