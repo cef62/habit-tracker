@@ -6,6 +6,7 @@ local.properties
 captures/
 *.apk
 *.aab
+*.hprof
 
 # IDEs and OS
 .idea/
@@ -21,3 +22,8 @@ captures/
 *.jks
 *.keystore
 key.properties
+keystore.properties
+signing.properties
+*.p12
+*.pem
+.env
