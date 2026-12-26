@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -54,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -105,20 +107,47 @@ fun Dashboard(
                 onCreate,
             )
 
-        else ->
+        else -> {
+            // Both are kept above the choice between beside and below, so rotating keeps the place in the list.
+            val list = rememberLazyListState()
+            // The card takes room from the list, which could hide the row just selected. Only a new selection scrolls, or the
+            // remembered one at the start: coming back to this screen keeps its place.
+            var shown by rememberSaveable { mutableStateOf<Long?>(null) }
+            LaunchedEffect(selected) {
+                if (selected == shown) return@LaunchedEffect
+                shown = selected
+                val index = trackers.indexOfFirst { it.id == selected }
+                if (index < 0) return@LaunchedEffect
+                // The list has its new height only after the next layout.
+                repeat(2) { withFrameNanos {} }
+                val row = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+                val end = list.layoutInfo.viewportEndOffset - list.layoutInfo.afterContentPadding
+                if (row == null || row.offset < 0 || row.offset + row.size > end) list.animateScrollToItem(index)
+            }
             BoxWithConstraints(
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             ) {
                 val card = trackers.firstOrNull { it.id == selected }
                 // In landscape a card at the bottom would leave no room for the list.
-                val beside = maxWidth > maxHeight && maxHeight < 560.dp
+                val beside = maxWidth >= 600.dp && maxHeight < 560.dp
                 val height = maxHeight
-                val list: @Composable (Modifier) -> Unit = { modifier ->
-                    Trackers(trackers, selected, onSelect, onCreate, onAdd, onRemove, onColours, modifier)
+                val rows: @Composable (Modifier) -> Unit = { modifier ->
+                    Trackers(
+                        trackers,
+                        selected,
+                        onSelect,
+                        onCreate,
+                        onAdd,
+                        onRemove,
+                        onColours,
+                        list,
+                        card == null || beside,
+                        modifier,
+                    )
                 }
                 if (beside) {
                     Row(Modifier.fillMaxSize()) {
-                        list(Modifier.weight(1f))
+                        rows(Modifier.weight(1f))
                         card?.let {
                             TrackerCard(
                                 it,
@@ -134,7 +163,7 @@ fun Dashboard(
                     }
                 } else {
                     Column(Modifier.fillMaxSize()) {
-                        list(Modifier.weight(1f))
+                        rows(Modifier.weight(1f))
                         card?.let {
                             TrackerCard(
                                 it,
@@ -149,6 +178,7 @@ fun Dashboard(
                     }
                 }
             }
+        }
     }
 }
 
@@ -188,23 +218,10 @@ private fun Trackers(
     onAdd: (Long) -> Unit,
     onRemove: (Long) -> Unit,
     onColours: () -> Unit,
+    list: LazyListState,
+    reachesBottom: Boolean,
     modifier: Modifier,
 ) {
-    val list = rememberLazyListState()
-    // The card takes room from the list, which could hide the row just selected. Only a new selection scrolls, or the
-    // remembered one at the start: coming back to this screen keeps its place.
-    var shown by rememberSaveable { mutableStateOf<Long?>(null) }
-    LaunchedEffect(selected) {
-        if (selected == shown) return@LaunchedEffect
-        shown = selected
-        val index = trackers.indexOfFirst { it.id == selected }
-        if (index < 0) return@LaunchedEffect
-        // The list has its new height only after the next layout.
-        repeat(2) { withFrameNanos {} }
-        val row = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-        val end = list.layoutInfo.viewportEndOffset - list.layoutInfo.afterContentPadding
-        if (row == null || row.offset < 0 || row.offset + row.size > end) list.animateScrollToItem(index)
-    }
     Column(modifier.statusBarsPadding()) {
         // Large text moves the actions to a line of their own.
         FlowRow(
@@ -230,7 +247,7 @@ private fun Trackers(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             itemsIndexed(trackers, key = { _, it -> it.id }) { i, tracker ->
-                val last = selected == null && i == trackers.lastIndex
+                val last = reachesBottom && i == trackers.lastIndex
                 TrackerRow(
                     tracker,
                     tracker.id == selected,
@@ -324,8 +341,17 @@ private fun TrackerCard(
 ) {
     val colors = LocalShades.current.of(tracker.count, tracker.threshold)
     val large = screenHeight >= 760.dp
+    // In a short window, such as a split screen, the list needs the room more: its rows show the number too.
+    val slim = !beside && screenHeight < 480.dp
     val numberHeight = if (large) 148.dp else 84.dp
-    val buttonHeight = if (large) 112.dp else 72.dp
+    val buttonHeight =
+        if (large) {
+            112.dp
+        } else if (slim) {
+            56.dp
+        } else {
+            72.dp
+        }
     val part by animateFloatAsState(tracker.part)
     CompositionLocalProvider(LocalContentColor provides colors.on) {
         Column(
@@ -372,40 +398,7 @@ private fun TrackerCard(
                     Modifier.size(52.dp),
                 )
             }
-            BoxWithConstraints {
-                val half = maxWidth / 2
-                Row(
-                    Modifier.fillMaxWidth().height(numberHeight),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Number(tracker.count, numberHeight, Modifier.weight(1f, fill = false))
-                    tracker.threshold?.let { threshold ->
-                        Column(Modifier.widthIn(max = half)) {
-                            FitText(stringResource(R.string.of_threshold, threshold.value), 22.sp)
-                            FitText(
-                                statusOf(LocalResources.current, tracker.count, threshold).orEmpty(),
-                                22.sp,
-                                weight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                }
-            }
-            if (tracker.threshold == null) {
-                Spacer(Modifier.height(10.dp))
-            } else {
-                val on = colors.on
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(on.copy(alpha = 0.25f)),
-                ) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(part).background(on, RoundedCornerShape(10.dp)))
-                }
-            }
+            if (!slim) Progress(tracker, numberHeight, colors.on, part)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IconButton(
                     Icons.minus,
@@ -428,6 +421,49 @@ private fun TrackerCard(
                     tint = colors.fill,
                 )
             }
+        }
+    }
+}
+
+/** The count, its threshold and status, and a bar of how much is used. */
+@Composable
+private fun Progress(
+    tracker: TrackerToday,
+    height: Dp,
+    on: Color,
+    part: Float,
+) {
+    BoxWithConstraints {
+        val half = maxWidth / 2
+        Row(
+            Modifier.fillMaxWidth().height(height),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Number(tracker.count, height, Modifier.weight(1f, fill = false))
+            tracker.threshold?.let { threshold ->
+                Column(Modifier.widthIn(max = half)) {
+                    FitText(stringResource(R.string.of_threshold, threshold.value), 22.sp)
+                    FitText(
+                        statusOf(LocalResources.current, tracker.count, threshold).orEmpty(),
+                        22.sp,
+                        weight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+    }
+    if (tracker.threshold == null) {
+        Spacer(Modifier.height(10.dp))
+    } else {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(10.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(on.copy(alpha = 0.25f)),
+        ) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth(part).background(on, RoundedCornerShape(10.dp)))
         }
     }
 }

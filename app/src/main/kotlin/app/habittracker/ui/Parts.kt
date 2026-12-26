@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -79,6 +81,7 @@ internal fun FitText(
     color: Color = LocalContentColor.current,
     weight: FontWeight = FontWeight.Normal,
     style: TextStyle = TextStyle.Default,
+    smallest: Dp = 6.dp,
 ) = Text(
     text,
     modifier,
@@ -88,7 +91,15 @@ internal fun FitText(
     softWrap = false,
     overflow = TextOverflow.Ellipsis,
     style = style,
-    autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = size, stepSize = 0.5.sp),
+    autoSize =
+        TextAutoSize.StepBased(
+            minFontSize =
+                with(LocalDensity.current) {
+                    smallest.toSp()
+                },
+            maxFontSize = size,
+            stepSize = 0.5.sp,
+        ),
 )
 
 // Tabular digits keep a count from shifting sideways as it changes.
@@ -196,13 +207,22 @@ internal fun RowScope.TrackerSummary(
         FitText("$count", 36.sp, color = colors.on, style = countStyle, weight = FontWeight.SemiBold)
     }
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            title,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        FitText(line, 15.sp, color = LocalShades.current.muted)
+        if (' ' in title) {
+            Text(
+                title,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            // A second line would break the word in the middle.
+            FitText(title, 17.sp, weight = FontWeight.Medium, smallest = 12.dp)
+        }
+        // As high as its largest text: a row must not change its height when longer words shrink this line.
+        val height = with(LocalDensity.current) { (15.sp * 1.3f).toDp() }
+        Box(Modifier.height(height), contentAlignment = Alignment.CenterStart) {
+            FitText(line, 15.sp, color = LocalShades.current.muted)
+        }
     }
 }

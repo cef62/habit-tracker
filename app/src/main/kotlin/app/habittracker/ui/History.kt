@@ -254,7 +254,8 @@ private fun Chart(
         fun centred(
             i: Int,
             textWidth: Int,
-        ) = (left(i) + barWidth / 2 - textWidth / 2f).coerceIn(0f, (size.width - textWidth).coerceAtLeast(0f))
+            end: Float,
+        ) = (left(i) + barWidth / 2 - textWidth / 2f).coerceIn(0f, (end - textWidth).coerceAtLeast(0f))
         val firstHighest = bars.indexOfFirst { it.count == highest }
         bars.forEachIndexed { i, bar ->
             val barHeight = room * bar.count / top
@@ -273,7 +274,14 @@ private fun Chart(
             if (range == Range.WEEK || (i == firstHighest && highest > 0)) {
                 val text = measurer.measure("${bar.count}", labelStyle)
                 // shortcut: at a large text size four-digit numbers of a week touch; shrink them if anyone counts so high.
-                drawText(text, topLeft = Offset(centred(i, text.size.width), bottom - barHeight - text.size.height))
+                drawText(
+                    text,
+                    topLeft =
+                        Offset(
+                            centred(i, text.size.width, width),
+                            bottom - barHeight - text.size.height,
+                        ),
+                )
             }
         }
         drawLine(shades.line, Offset(0f, bottom), Offset(size.width, bottom), 1.5.dp.toPx())
@@ -291,7 +299,7 @@ private fun Chart(
         // Large text keeps only the ticks that do not run into the one before.
         var end = Float.NEGATIVE_INFINITY
         ticks.forEachIndexed { n, i ->
-            val x = centred(i, tickTexts[n].size.width)
+            val x = centred(i, tickTexts[n].size.width, size.width)
             if (x < end + 4.dp.toPx()) return@forEachIndexed
             drawText(tickTexts[n], topLeft = Offset(x, bottom + 8.dp.toPx()))
             end = x + tickTexts[n].size.width
