@@ -19,8 +19,11 @@ import app.habittracker.domain.overLimit
 import app.habittracker.ui.LevelColors
 import app.habittracker.ui.levelColors
 
-// From this height the title gets a line of its own above the count.
-private const val TALL = 120f
+// From this height the title, the count and the minus get a finger-high row each: three times 48.
+private const val TALL = 144f
+
+// A one-row widget this high has room for its title above the count, even at double text size.
+private const val TITLE_FITS = 96f
 
 // Three zones side by side need this much.
 private const val THREE_ZONES = 160f
@@ -30,7 +33,7 @@ private const val BESIDE = 220f
 
 /** The sizes a widget can be drawn for: the widths and heights at which a layout changes. */
 internal val SIZES =
-    listOf(110f, THREE_ZONES, BESIDE).flatMap { width -> listOf(50f, 68f, TALL, 150f).map { SizeF(width, it) } }
+    listOf(110f, THREE_ZONES, BESIDE).flatMap { width -> listOf(50f, 68f, TITLE_FITS, TALL).map { SizeF(width, it) } }
 
 /** Every frame of one widget: the host or the launcher's options pick the size. */
 internal fun sizedViews(

@@ -15,7 +15,6 @@ import androidx.compose.ui.test.performClick
 import app.habittracker.domain.nextMidnight
 import app.habittracker.widget.CounterWidgetReceiver
 import app.habittracker.widget.CounterWidgets
-import app.habittracker.widget.MidnightReceiver
 import app.habittracker.widget.SmallCounterWidgetReceiver
 import app.habittracker.widget.WidgetConfigActivity
 import kotlinx.coroutines.flow.first
@@ -143,9 +142,13 @@ class WidgetWiringTest {
         click(zone(widgets.getViewFor(appWidgetId), spoken)!!)
     }
 
+    // Fires the alarm that was set, as the system does, so it has to reach its receiver and set the next one.
     private fun midnight() {
+        val alarm = checkNotNull(shadowOf(app.getSystemService(AlarmManager::class.java)).nextScheduledAlarm)
         now = now.plusDays(1)
-        MidnightReceiver().onReceive(app, Intent())
+        checkNotNull(alarm.operation).send()
+        val next = nextMidnight(now).toInstant().toEpochMilli()
+        waitFor({ "No alarm for the next midnight, but ${alarmAt()}" }) { alarmAt() == next }
     }
 
     private fun alarmAt() =
@@ -220,7 +223,6 @@ class WidgetWiringTest {
 
         midnight()
         waitForText(widget, "0")
-        assertEquals(nextMidnight(now).toInstant().toEpochMilli(), alarmAt())
 
         tap(widget)
         waitForText(widget, "1")

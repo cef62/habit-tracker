@@ -4,9 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import app.habittracker.data.TrackerToday
@@ -76,6 +79,20 @@ class DashboardLayoutTest {
 
     @Test
     fun theButtonsStayAtDoubleText() = buttonsStayWhileTheCountGrows(2f)
+
+    @Test
+    @Config(qualifiers = "w640dp-h320dp-land-xhdpi")
+    fun theFirstTrackerCanBeCreatedInLandscapeWithDoubleText() {
+        RuntimeEnvironment.setFontScale(2f)
+        var created = false
+        compose.setContent { Dashboard(emptyList(), { created = true }, {}, {}, {}) }
+        compose
+            .onNodeWithText("Create tracker")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(created)
+    }
 
     @Test
     fun theStatusOfALargeCountIsNotClipped() {

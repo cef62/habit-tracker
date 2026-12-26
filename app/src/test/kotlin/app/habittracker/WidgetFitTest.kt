@@ -60,7 +60,7 @@ class WidgetFitTest {
 
     @Test
     fun theCountIsNeverClipped() {
-        val sizes = listOf(110f to 50f, 160f to 50f, 220f to 68f, 110f to 120f, 180f to 274f)
+        val sizes = listOf(110f to 50f, 160f to 50f, 220f to 68f, 110f to 120f, 110f to 144f, 180f to 274f)
         for (scale in listOf(1f, 1.3f, 2f)) {
             RuntimeEnvironment.setFontScale(scale)
             for ((width, height) in sizes) {
@@ -79,7 +79,7 @@ class WidgetFitTest {
 
     @Test
     fun theThresholdStaysWhileTheCountFits() {
-        val sizes = listOf(110f to 120f, 180f to 180f, 110f to 68f, 160f to 68f, 220f to 68f, 220f to 50f)
+        val sizes = listOf(110f to 120f, 110f to 144f, 180f to 180f, 110f to 68f, 160f to 68f, 220f to 68f, 220f to 50f)
         for (scale in listOf(1f, 2f)) {
             RuntimeEnvironment.setFontScale(scale)
             for ((width, height) in sizes) {
@@ -107,6 +107,20 @@ class WidgetFitTest {
     }
 
     @Test
+    fun aNarrowWidgetBelowTheTallLayoutKeepsItsTitle() {
+        for (scale in listOf(1f, 2f)) {
+            RuntimeEnvironment.setFontScale(scale)
+            val tracker = TrackerToday(1, "Water", Threshold(4, Direction.LIMIT), 9999)
+            val shown =
+                allViews(render(110f, 120f, tracker))
+                    .filterIsInstance<TextView>()
+                    .filter { it.shown() }
+                    .map { it.text.toString() }
+            assertTrue("font $scale: $shown", "Water" in shown && "of 4 +9995 over" in shown)
+        }
+    }
+
+    @Test
     fun theTallCountIsCentredOverTheWholeWidget() {
         for (width in listOf(110f, 220f)) {
             val root = render(width, 180f, TrackerToday(1, "Water", null, 3))
@@ -117,19 +131,20 @@ class WidgetFitTest {
     }
 
     @Test
-    fun everyZoneIsAFingerWide() {
+    fun everyZoneIsAFingerWideAndHigh() {
         val density = app.resources.displayMetrics.density
-        for ((width, height) in listOf(110f to 50f, 160f to 50f, 110f to 120f, 180f to 274f)) {
+        val sizes =
+            listOf(110f to 50f, 160f to 50f, 110f to 120f, 110f to 143f, 110f to 144f, 180f to 144f, 180f to 274f)
+        for ((width, height) in sizes) {
             val zones =
                 allViews(render(width, height, TrackerToday(1, "Water", null, 3)))
                     .filter { it.contentDescription != null && it.shown() }
-            assertEquals("$width x $height", if (width < 160f && height < 120f) 2 else 3, zones.size)
-            zones.forEach { assertTrue("${it.contentDescription} at $width", it.width >= 48 * density) }
-            // Above the minimum height the title and the minus are a finger high too.
-            if (height >= 120f) {
-                zones.filter { it.id != R.id.add }.forEach {
-                    assertTrue("${it.contentDescription} at $height", it.height >= 48 * density)
-                }
+            // A narrow widget has no open zone until the title gets a row of its own.
+            assertEquals("$width x $height", if (width < 160f && height < 144f) 2 else 3, zones.size)
+            zones.forEach {
+                val case = "${it.contentDescription} at $width x $height"
+                assertTrue("$case: narrow", it.width >= 48 * density)
+                assertTrue("$case: low", it.height >= 48 * density)
             }
         }
     }

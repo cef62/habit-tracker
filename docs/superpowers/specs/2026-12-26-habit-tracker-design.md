@@ -17,10 +17,11 @@ Approved by the owner on 2026-12-26. Items marked "builder's call" were filled i
 - **Widget:** one tracker per widget, chosen when it is placed. Same colours. Three tap zones: add (the count and
   everything else), minus (today's latest tap) and open (the title, to the tracker's history). Offered at 2 x 2 and in
   one row at 3 x 1; the layout follows the size, and a narrow one-row widget drops the open zone.
-- **Widget text:** the count is never cut; the other texts shrink or go first. The threshold is shown from 110 x 120 dp,
-  also at double text size. A widget lower than 120 dp drops the threshold when it is also lower than 68 dp, unless it
-  is at least 220 dp wide and the count has one or two digits. The title goes from a widget narrower than 160 dp and
-  lower than 120 dp when both it and the count do not fit.
+- **Widget text:** the count is never cut; the other texts shrink or go first. From 144 dp high the title, the count
+  and the minus have a row each, and the threshold is shown, also at double text size. A lower widget uses the one-row
+  layout: at 160 dp wide or more it keeps the three zones; narrower, it has no open zone, and the title sits above the
+  count only if both fit, as they do at 110 x 120 up to double text size. It shows the threshold from 68 dp high, or
+  from 220 dp wide when the count has one or two digits.
 - **Editing:** rename a tracker, change its threshold, or delete it with its history after a confirmation.
 
 ## Builder's calls
