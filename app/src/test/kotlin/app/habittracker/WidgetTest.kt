@@ -119,7 +119,7 @@ class WidgetTest {
         repeat(10) { idle() }
         val reads = AtomicInteger()
         val gate = CountDownLatch(1)
-        // Each read of the tracker asks the clock once, so the first one can be held open here.
+        // Each read of the tracker asks the clock, so the first one can be held open here.
         app.clock = {
             if (reads.incrementAndGet() == 1) gate.await(10, TimeUnit.SECONDS)
             ZonedDateTime.now()
@@ -135,7 +135,8 @@ class WidgetTest {
         gate.countDown()
         waitFor { first.isCompleted && second.isCompleted }
         assertEquals(1, whileHeld)
-        assertEquals(2, reads.get())
+        // At least: on a slow machine the refresh of the app's start can still be waiting its turn too.
+        assertTrue(reads.get() >= 2)
     }
 
     @Test
