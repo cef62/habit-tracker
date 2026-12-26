@@ -16,7 +16,8 @@ approved the same day (step 3).
   removes today's latest tap and never goes below zero.
 - **Dashboard:** the start screen. Shows the counters with plus and minus, and creates new ones. Each row's background
   fills from the start as a gauge of its threshold. The card at the bottom shows the row selected last, large; it is
-  closed until one is selected, can be closed again, and is remembered when the app restarts.
+  closed until one is selected, can be closed again, and is remembered when the app restarts. In a window under 480 dp high it has only
+  the title and the buttons, unless it fits beside the list.
 - **Colours:** six palettes from one colour to many, and palettes of one's own made from a background, a limit and a goal
   colour. The widgets use the app's palette or one of their own. Shades are adjusted so text stays readable.
 - **History:** day by hour, week and month by day, 6 months by week, for one tracker.
