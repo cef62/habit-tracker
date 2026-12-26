@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontListFontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -145,6 +147,22 @@ class DashboardLayoutTest {
         scale = 1f
         compose.waitForIdle()
         assertEquals(10, layoutOf("Cigarettes").getLineEnd(0, visibleEnd = true))
+    }
+
+    // A text style made from scratch would silently fall back to the phone's font.
+    @Test
+    fun everyTextHasTheAppsFont() {
+        compose.setContent {
+            Shown(listOf(TrackerToday(1, "Water", Threshold(10, Direction.LIMIT), 9)), selected = 1)
+        }
+        val texts = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), true)
+        val fonts =
+            texts.fetchSemanticsNodes().associate { node ->
+                val layouts = mutableListOf<TextLayoutResult>()
+                node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+                layouts.single().layoutInput.let { it.text.text to it.style.fontFamily }
+            }
+        assertTrue("$fonts", fonts.size >= 6 && fonts.values.all { it is FontListFontFamily })
     }
 
     private val many = (1..20L).map { TrackerToday(it, "Tracker $it", null, 1) }

@@ -29,7 +29,7 @@ One module, `:app`, package and application id `app.habittracker`. minSdk 26, ta
 |---|---|
 | `domain/` | Pure logic: thresholds and levels, history ranges and bars, the next local midnight |
 | `data/` | Room 3 database and `HabitRepository`, the only way to read or change counts. Schema in `app/schemas/`. `Settings` keeps the palettes and the selected tracker in shared preferences (ADR 0005) |
-| `ui/` | Compose screens. `Palette.kt` derives every colour of the app and the widget, `Status.kt` their status texts; `Parts.kt` has the shared controls |
+| `ui/` | Compose screens. `Palette.kt` derives every colour of the app and the widget, `Status.kt` their status texts; `Parts.kt` has the shared controls. The font is Rubik (`res/font/rubik.ttf`, licence in `assets/`), set in `Theme.kt` |
 | `widget/` | RemoteViews widget, its tap receiver, configuration activity and the midnight refresh |
 
 `HabitApp` holds the one repository and the one `Settings`. Every write updates all widgets, and so does starting the app. Both widget

@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -140,7 +141,7 @@ internal fun LabelledField(
     OutlinedTextField(
         state = state,
         modifier = Modifier.fillMaxWidth(),
-        textStyle = TextStyle(fontSize = size),
+        textStyle = LocalTextStyle.current.copy(fontSize = size),
         labelPosition = TextFieldLabelPosition.Above(),
         label = { Text(label, fontSize = 16.sp, fontWeight = FontWeight.Medium) },
         supportingText = help?.let { { Text(it, fontSize = 14.sp) } },

@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -90,7 +91,7 @@ internal fun FitText(
     maxLines = 1,
     softWrap = false,
     overflow = TextOverflow.Ellipsis,
-    style = style,
+    style = style.copy(fontFamily = LocalTextStyle.current.fontFamily),
     autoSize =
         TextAutoSize.StepBased(
             minFontSize =
@@ -144,7 +145,7 @@ internal fun TextAction(
         .padding(horizontal = 8.dp),
     contentAlignment = Alignment.Center,
 ) {
-    Text(text, fontSize = 16.sp, fontWeight = FontWeight.Medium, style = style)
+    Text(text, fontSize = 16.sp, fontWeight = FontWeight.Medium, style = LocalTextStyle.current.merge(style))
 }
 
 /** The one main action of a screen. */
