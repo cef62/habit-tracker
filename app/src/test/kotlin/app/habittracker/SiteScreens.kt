@@ -63,11 +63,11 @@ class SiteScreens {
     fun screensByNight() = screens()
 
     @Test
-    @Config(qualifiers = "en-notnight-xhdpi")
+    @Config(qualifiers = "en-notnight-xxhdpi")
     fun widgetsByDay() = widgets()
 
     @Test
-    @Config(qualifiers = "en-night-xhdpi")
+    @Config(qualifiers = "en-night-xxhdpi")
     fun widgetsByNight() = widgets()
 
     private fun screens() {

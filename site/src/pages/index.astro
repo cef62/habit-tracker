@@ -4,16 +4,16 @@ import Shot from '../components/Shot.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const limits = [
-  { count: 3, alt: 'Cigarettes, 3 of 10, 7 left: pale green, filled to a third.' },
-  { count: 8, alt: 'Cigarettes, 8 of 10, 2 left: amber, filled most of the way.' },
-  { count: 10, alt: 'Cigarettes, 10 of 10, at limit: full and red.' },
-  { count: 13, alt: 'Cigarettes, 13 of 10, 3 over: the strongest red.' },
+  { count: 3, alt: 'Cigarettes, 3 of 10, 7 left: filled to a third.' },
+  { count: 8, alt: 'Cigarettes, 8 of 10, 2 left: filled most of the way, in a new colour.' },
+  { count: 10, alt: 'Cigarettes, 10 of 10, at limit: full, in a stronger colour.' },
+  { count: 13, alt: 'Cigarettes, 13 of 10, 3 over: full, in the colour for past the limit.' },
 ];
 const goals = [
   { count: 0, alt: 'Water, 0 of 8, 8 to go: empty.' },
-  { count: 3, alt: 'Water, 3 of 8, 5 to go: pale violet, filled to a third.' },
-  { count: 6, alt: 'Water, 6 of 8, 2 to go: violet, filled most of the way.' },
-  { count: 8, alt: 'Water, 8 of 8, reached: solid violet with a tick.' },
+  { count: 3, alt: 'Water, 3 of 8, 5 to go: filled to a third.' },
+  { count: 6, alt: 'Water, 6 of 8, 2 to go: filled most of the way.' },
+  { count: 8, alt: 'Water, 8 of 8, reached: one solid colour, with a tick.' },
 ];
 const palettes = ['Mono', 'Ink', 'Duo', 'Signal', 'Dusk', 'Candy'];
 ---
@@ -87,7 +87,7 @@ const palettes = ['Mono', 'Ink', 'Duo', 'Signal', 'Dusk', 'Candy'];
       <ul>
         <li>See one counter by day, week, month or 6 months.</li>
         <li>Week and month compare every day with your limit or goal.</li>
-        <li>The total and the daily average sit above the chart.</li>
+        <li>The total sits above the chart, with the daily average for a week or longer.</li>
       </ul>
     </div>
     <div class="feature-shots pair">

@@ -133,6 +133,7 @@ th { font-weight: 500; }
   .hero .phone, .beside .phone { margin-inline: auto; }
   .feature:nth-of-type(odd) .feature-shots { order: 0; }
   .widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .feature-shots.pair { grid-template-columns: minmax(0, 260px); justify-content: center; }
   .widgets.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .toc { position: static; }
   .toc ol { display: flex; flex-wrap: wrap; gap: 0 20px; }

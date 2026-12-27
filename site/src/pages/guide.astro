@@ -31,10 +31,11 @@ const toc = [
         <p>
           The app runs on Android 8 and later. It is not in a store and has no ready download: you build it and install
           it over USB. You need JDK 17 and the Android SDK, with <code>JAVA_HOME</code> and <code>ANDROID_HOME</code>
-          pointing at them.
+          pointing at them, and the SDK’s licences accepted (<code>sdkmanager --licenses</code>).
         </p>
         <ol>
-          <li>Turn on USB debugging in the phone’s developer options, and connect the phone.</li>
+          <li>On the phone, tap the build number in its settings seven times to show the developer options. Turn on USB
+            debugging there, connect the phone, and allow this computer when it asks.</li>
           <li>
             Get the source, then build and install it:
             <pre tabindex="0"><code>git clone https://github.com/cef62/habit-tracker.git
@@ -51,7 +52,8 @@ cd habit-tracker
       <section id="create">
         <h2>Create a tracker</h2>
         <p>
-          Tap <strong>New tracker</strong> and type what you want to count. That is all it needs. For a limit or a goal,
+          Tap <strong>Create tracker</strong> the first time, or <strong>New tracker</strong> later, and type what you want
+          to count. That is all it needs. For a limit or a goal,
           also type a daily threshold from 1 to 9999 and choose which of the two it is.
         </p>
         <p>
@@ -115,7 +117,7 @@ cd habit-tracker
         <div class="beside">
           <div>
             <p>
-              Tap the three circles on the dashboard. Six palettes are ready: Mono, Ink, Duo, Signal, Dusk and Candy. The
+              Once you have a tracker, tap the three circles on the dashboard. Six palettes are ready: Mono, Ink, Duo, Signal, Dusk and Candy. The
               app starts with Dusk.
             </p>
             <p>
@@ -123,7 +125,8 @@ cd habit-tracker
             </p>
             <p>
               <strong>Create a palette</strong> asks for three colours: background, limits and goals. The app makes every
-              other shade from them. Light and dark follow the phone.
+              other shade from them. Light and dark follow the phone. Before Android 12, a widget follows
+              at its next update.
             </p>
           </div>
           <Shot phone name="colours" alt="The colours screen: two sample widgets, the switch for the widgets’ colours, and the six palettes." />

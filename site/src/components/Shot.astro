@@ -16,7 +16,7 @@ const files = import.meta.glob<{ default: ImageMetadata }>('../assets/screens/*.
 const make = async (scheme: string) => {
   const src = files[`../assets/screens/${name}-${scheme}.png`]?.default;
   if (!src) throw new Error(`missing picture ${name}-${scheme}.png`);
-  // Drawn at 2x.
+  // Shown at half its pixels, so it is sharp on a 2x screen.
   const image = await getImage({ src, format: 'webp', quality: 90 });
   return { url: image.src, width: src.width / 2, height: src.height / 2 };
 };
