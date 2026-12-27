@@ -15,6 +15,7 @@ An Android app that counts how often a habit is repeated each day. The first use
 - A home screen widget shows one tracker. It adds one, removes today's latest, or opens the tracker in the app. The
   picker offers it at 2 x 2 and at 3 x 1; the layout follows the size.
 - Android only, installed over adb or from an APK on a few phones. No store release.
+- The repository is public, under the MIT License (ADR 0007). The Rubik font keeps its own.
 
 ## Status
 
