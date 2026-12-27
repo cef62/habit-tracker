@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<Base title="Page not found, Habit tracker" description="This page does not exist.">
+  <h1>Page not found</h1>
+  <p class="lede">This page does not exist, or it moved.</p>
+  <p><a class="button" href={`${base}/`}>Back to Habit tracker</a></p>
+</Base>

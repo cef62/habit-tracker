@@ -1,0 +1,136 @@
+---
+import Base from '../layouts/Base.astro';
+import Shot from '../components/Shot.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const limits = [
+  { count: 3, alt: 'Cigarettes, 3 of 10, 7 left: pale green, filled to a third.' },
+  { count: 8, alt: 'Cigarettes, 8 of 10, 2 left: amber, filled most of the way.' },
+  { count: 10, alt: 'Cigarettes, 10 of 10, at limit: full and red.' },
+  { count: 13, alt: 'Cigarettes, 13 of 10, 3 over: the strongest red.' },
+];
+const goals = [
+  { count: 0, alt: 'Water, 0 of 8, 8 to go: empty.' },
+  { count: 3, alt: 'Water, 3 of 8, 5 to go: pale violet, filled to a third.' },
+  { count: 6, alt: 'Water, 6 of 8, 2 to go: violet, filled most of the way.' },
+  { count: 8, alt: 'Water, 8 of 8, reached: solid violet with a tick.' },
+];
+const palettes = ['Mono', 'Ink', 'Duo', 'Signal', 'Dusk', 'Candy'];
+---
+
+<Base title="Habit tracker: count a habit, see where you stand">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Count it with one tap. See where today stands.</h1>
+      <p class="lede">
+        Habit tracker is an Android app for the things you want to do less, or more, each day. Give a counter a limit or
+        a goal, and its colour tells you how close you are.
+      </p>
+      <p class="actions">
+        <a class="button" href={`${base}/guide/`}>Read the guide</a>
+        <a href={`${base}/guide/#install`}>Install it from source</a>
+      </p>
+      <p class="muted">For Android 8 and later. It is not in any app store, and there is no download here.</p>
+    </div>
+    <Shot
+      phone
+      priority
+      name="dashboard"
+      alt="The dashboard: rows for cigarettes, glasses of water, coffee and stairs taken, and below them a large card with 8 of 10 cigarettes, 2 left, and minus and plus buttons."
+    />
+  </section>
+
+  <section class="levels">
+    <div class="level-row">
+      <div>
+        <h2>A limit warns you as it fills</h2>
+        <p>For what you want less of. The colour gets stronger near the limit, at it, and past it.</p>
+      </div>
+      <ul class="widgets">
+        {limits.map((w) => <li><Shot name={`widget-limit-${w.count}`} alt={w.alt} /></li>)}
+      </ul>
+    </div>
+    <div class="level-row">
+      <div>
+        <h2>A goal rewards you as it fills</h2>
+        <p>For what you want more of. It starts empty and turns solid once you reach it.</p>
+      </div>
+      <ul class="widgets">
+        {goals.map((w) => <li><Shot name={`widget-goal-${w.count}`} alt={w.alt} /></li>)}
+      </ul>
+    </div>
+    <p class="muted">
+      Every state is also written in words, so you never depend on colour alone. A limit or a goal is optional: without
+      one you get a plain counter.
+    </p>
+  </section>
+
+  <section class="feature">
+    <div class="feature-copy">
+      <h2>Count from the home screen</h2>
+      <ul>
+        <li>One widget shows one counter. Tap it to add one, without opening the app.</li>
+        <li>Tapped once too often? Minus takes back today’s latest tap.</li>
+        <li>Tap the name to open that counter’s history.</li>
+        <li>Place it as a square or as a single row, and resize it.</li>
+      </ul>
+    </div>
+    <div class="feature-shots">
+      <Shot name="widget-wide" alt="A wide widget: cigarettes, 8 of 10, 2 left, with minus and plus." />
+      <Shot name="widget-row" alt="A one-row widget: water, 6, 2 to go, with minus and plus." />
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="feature-copy">
+      <h2>Look back over days or months</h2>
+      <ul>
+        <li>See one counter by day, week, month or 6 months.</li>
+        <li>Week and month compare every day with your limit or goal.</li>
+        <li>The total and the daily average sit above the chart.</li>
+      </ul>
+    </div>
+    <div class="feature-shots pair">
+      <Shot phone name="history-week" alt="A week of cigarettes as one bar a day, with a dashed line at the limit of 10." />
+      <Shot phone name="history-6-months" alt="Six months of cigarettes as one bar a week, getting lower over time." />
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="feature-copy">
+      <h2>A name is enough to start</h2>
+      <ul>
+        <li>Type what you want to count and create it.</li>
+        <li>Add a daily number if you want one, then choose limit or goal.</li>
+        <li>Change either later. The history stays.</li>
+      </ul>
+    </div>
+    <div class="feature-shots">
+      <Shot phone name="new-tracker" alt="The new tracker form: pages read, a daily threshold of 20, and goal chosen over limit." />
+    </div>
+  </section>
+
+  <section class="palettes">
+    <h2>Six palettes, or your own</h2>
+    <p>
+      Use one for the app and the widgets, or one for each. To make your own, choose three colours: the app works out the
+      lighter and darker shades and keeps the text readable, by day and by night.
+    </p>
+    <ul class="widgets six">
+      {palettes.map((name) => (
+        <li>
+          <Shot name={`widget-palette-${name.toLowerCase()}`} alt="" />
+          {name}
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="private">
+    <h2>Your counts stay on your phone</h2>
+    <p>
+      There is no account, and the app does not ask for internet access. It makes no cloud backup either, so
+      uninstalling it deletes your history. <a href={`${base}/guide/#data`}>More about your data</a>
+    </p>
+  </section>
+</Base>

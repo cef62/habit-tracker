@@ -1,0 +1,143 @@
+---
+import Base from '../layouts/Base.astro';
+import Shot from '../components/Shot.astro';
+
+const toc = [
+  ['install', 'Install'],
+  ['create', 'Create a tracker'],
+  ['count', 'Count'],
+  ['limits-and-goals', 'Limits and goals'],
+  ['history', 'History'],
+  ['widgets', 'Widgets'],
+  ['colours', 'Colours'],
+  ['data', 'Your data'],
+];
+---
+
+<Base title="Guide, Habit tracker" description="Install Habit tracker, create counters, place widgets, read the history and choose colours.">
+  <div class="doc">
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ol>
+        {toc.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}
+      </ol>
+    </nav>
+
+    <article class="prose">
+      <h1>Guide</h1>
+
+      <section id="install">
+        <h2>Install</h2>
+        <p>
+          The app runs on Android 8 and later. It is not in a store and has no ready download: you build it and install
+          it over USB. You need JDK 17 and the Android SDK, with <code>JAVA_HOME</code> and <code>ANDROID_HOME</code>
+          pointing at them.
+        </p>
+        <ol>
+          <li>Turn on USB debugging in the phone’s developer options, and connect the phone.</li>
+          <li>
+            Get the source, then build and install it:
+            <pre tabindex="0"><code>git clone https://github.com/cef62/habit-tracker.git
+cd habit-tracker
+./gradlew installDebug</code></pre>
+          </li>
+        </ol>
+        <p>
+          Always build updates on the same computer. Android refuses an update signed with another key, and uninstalling
+          the old copy deletes its counts.
+        </p>
+      </section>
+
+      <section id="create">
+        <h2>Create a tracker</h2>
+        <p>
+          Tap <strong>New tracker</strong> and type what you want to count. That is all it needs. For a limit or a goal,
+          also type a daily threshold from 1 to 9999 and choose which of the two it is.
+        </p>
+        <p>
+          To rename a tracker, change its threshold or delete it, open its history and tap <strong>Edit</strong>. Deleting
+          a tracker also deletes its history, and cannot be undone.
+        </p>
+      </section>
+
+      <section id="count">
+        <h2>Count</h2>
+        <ul>
+          <li>Plus adds one. Minus removes today’s latest tap, and stops at zero.</li>
+          <li>Tap a row on the dashboard to open it as a large card with bigger buttons. Tap the row again to close it.</li>
+          <li>The app remembers which card was open.</li>
+          <li>Counts start again from zero at midnight. The days before stay in the history.</li>
+        </ul>
+      </section>
+
+      <section id="limits-and-goals">
+        <h2>Limits and goals</h2>
+        <p>Each row fills as you use up its threshold. The words and the colour change together.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Today’s count</th><th>Limit</th><th>Goal</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Below</th><td>“7 left”. A new colour from 75% of the limit.</td><td>“3 to go”. Empty at zero, then fuller.</td></tr>
+              <tr><th scope="row">Equal</th><td>“At limit”, in a stronger colour.</td><td>“Reached”, in the solid colour.</td></tr>
+              <tr><th scope="row">Above</th><td>“+3 over”, in the strongest colour.</td><td>“+1 extra”, still solid.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="history">
+        <h2>History</h2>
+        <p>Open a tracker’s card and tap its name. There are four ranges, and each one ends today:</p>
+        <ul>
+          <li><strong>Day:</strong> today, hour by hour.</li>
+          <li><strong>Week:</strong> the last 7 days, with a dashed line at your threshold.</li>
+          <li><strong>Month:</strong> the last 30 days, with the same line.</li>
+          <li><strong>6 months:</strong> the last 26 weeks, one bar a week.</li>
+        </ul>
+        <p>The daily average leaves out the days before your first tap. You cannot change past days.</p>
+      </section>
+
+      <section id="widgets">
+        <h2>Widgets</h2>
+        <ol>
+          <li>Touch and hold the home screen, open the widget list and find Habit tracker.</li>
+          <li>Pick <strong>Counter</strong> (2 × 2) or <strong>Counter, one row</strong> (3 × 1), and drop it.</li>
+          <li>Choose the tracker it shows. Place more widgets for more trackers.</li>
+        </ol>
+        <p>
+          Tap the number to add one, minus to take one back, and the name to open the history. You can resize a widget,
+          and its layout follows. The smallest size leaves out the name, so it only adds and removes.
+        </p>
+      </section>
+
+      <section id="colours">
+        <h2>Colours</h2>
+        <div class="beside">
+          <div>
+            <p>
+              Tap the three circles on the dashboard. Six palettes are ready: Mono, Ink, Duo, Signal, Dusk and Candy. The
+              app starts with Dusk.
+            </p>
+            <p>
+              Turn off <strong>Use the same colours for widgets</strong> to give the widgets their own palette.
+            </p>
+            <p>
+              <strong>Create a palette</strong> asks for three colours: background, limits and goals. The app makes every
+              other shade from them. Light and dark follow the phone.
+            </p>
+          </div>
+          <Shot phone name="colours" alt="The colours screen: two sample widgets, the switch for the widgets’ colours, and the six palettes." />
+        </div>
+      </section>
+
+      <section id="data">
+        <h2>Your data</h2>
+        <ul>
+          <li>Counts are stored on the phone only. The app has no account and does not ask for internet access.</li>
+          <li>There is no cloud backup and no export. Uninstalling the app deletes everything.</li>
+          <li>On Android 12 and later, a direct transfer from phone to phone may still copy the counts.</li>
+        </ul>
+      </section>
+    </article>
+  </div>
+</Base>
