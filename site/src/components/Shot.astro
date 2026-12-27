@@ -1,0 +1,37 @@
+---
+import { getImage } from 'astro:assets';
+
+// One picture with a light and a dark variant: `name` is the file stem in src/assets/screens
+// (`<name>-light.png`, `<name>-dark.png`). The dark one shows when the visitor prefers dark.
+interface Props {
+  name: string;
+  alt: string;
+  // A whole screen gets a phone's outline; a widget already has its own shape.
+  phone?: boolean;
+  priority?: boolean;
+}
+const { name, alt, phone = false, priority = false } = Astro.props;
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/screens/*.png', { eager: true });
+const make = async (scheme: string) => {
+  const src = files[`../assets/screens/${name}-${scheme}.png`]?.default;
+  if (!src) throw new Error(`missing picture ${name}-${scheme}.png`);
+  // Shown at half its pixels, so it is sharp on a 2x screen.
+  const image = await getImage({ src, format: 'webp', quality: 90 });
+  return { url: image.src, width: src.width / 2, height: src.height / 2 };
+};
+const light = await make('light');
+const dark = await make('dark');
+---
+
+<picture class:list={[{ phone }]}>
+  <source media="(prefers-color-scheme: dark)" srcset={dark.url} />
+  <img
+    src={light.url}
+    width={light.width}
+    height={light.height}
+    alt={alt}
+    loading={priority ? 'eager' : 'lazy'}
+    decoding="async"
+  />
+</picture>

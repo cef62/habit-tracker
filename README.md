@@ -18,6 +18,8 @@ build on the same Mac: an APK signed with another key does not update an install
 There is no cloud backup. Android 12 and later may still copy the data in a direct phone-to-phone transfer. Uninstalling
 the app deletes it from the phone.
 
+The website is at https://cef62.github.io/habit-tracker/. Its source is in `site/`.
+
 ## Development
 
 Status: first version, redesigned. See `docs/` for decisions and project context, and `CONTRIBUTING.md` for how to work on it.

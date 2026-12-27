@@ -1,0 +1,143 @@
+/* The colours are the app's default palette, Dusk, by day and by night (Palette.kt). */
+:root {
+  color-scheme: light dark;
+  --bg: #f4f2fb;
+  --card: #fefdff;
+  --ink: #1c1824;
+  --muted: #56545b;
+  --line: #d8d6de;
+  --accent: #5f36b6;
+  --accent-fg: #fcfbfd;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17151b;
+    --card: #27252d;
+    --ink: #efeef2;
+    --muted: #b2afb8;
+    --line: #434148;
+    --accent: #c5b9ff;
+    --accent-fg: #19063c;
+  }
+}
+
+@font-face {
+  font-family: Rubik;
+  src: url("./assets/rubik.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 18px / 1.55 Rubik, system-ui, sans-serif;
+}
+
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+h1, h2 { line-height: 1.15; letter-spacing: -0.02em; font-weight: 600; margin: 0 0 0.5em; text-wrap: balance; }
+h2 { font-size: 1.75rem; }
+p { margin: 0 0 1em; }
+.muted { color: var(--muted); font-size: 16px; }
+code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em; overflow-wrap: anywhere; }
+
+/* Page frame. */
+.site-header, main, .site-footer { width: min(1040px, 100% - 40px); margin-inline: auto; }
+.site-header { padding: 20px 0 12px; }
+.site-header nav { display: flex; flex-wrap: wrap; gap: 4px 24px; font-weight: 500; }
+.site-header a { color: var(--ink); text-decoration: none; padding: 6px 0; }
+.site-header a:hover, .site-header a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; }
+main { padding: 32px 0 72px; }
+.site-footer { padding: 24px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
+.site-footer a { color: inherit; }
+.skip-link { position: absolute; left: -9999px; }
+.skip-link:focus { left: 16px; top: 8px; background: var(--bg); padding: 4px 8px; }
+
+/* Pictures. */
+picture { display: block; }
+picture img { display: block; max-width: 100%; height: auto; }
+.phone { width: min(100%, 320px); border: 8px solid var(--ink); border-radius: 44px; overflow: hidden; background: var(--bg); }
+/* In dark the ink is near white: a quieter outline. */
+@media (prefers-color-scheme: dark) { .phone { border-color: var(--line); } }
+/* Where the phone's status bar would be. */
+.phone img { padding-top: 14px; }
+
+/* Home. */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 64px; padding-bottom: 72px; }
+h1 { font-size: clamp(2.4rem, 5.6vw, 3.9rem); }
+.lede { font-size: 1.25rem; max-width: 32em; margin-bottom: 1.4em; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.button {
+  display: inline-block;
+  background: var(--accent);
+  color: var(--accent-fg);
+  padding: 14px 24px;
+  border-radius: 18px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.button:hover { text-decoration: underline; }
+
+.levels { display: grid; gap: 48px; padding: 56px 0; border-top: 1px solid var(--line); }
+.level-row { display: grid; gap: 16px; }
+.level-row p { max-width: 40em; margin: 0; }
+.levels > .muted { max-width: 44em; margin: 0; }
+.widgets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.widgets img { width: 100%; }
+
+.feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 56px; padding: 56px 0; border-top: 1px solid var(--line); }
+.feature ul { padding-left: 1.1em; margin: 0; }
+.feature li { margin: 0.5em 0; }
+.feature-shots { display: grid; gap: 20px; justify-items: center; }
+.feature-shots.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.feature-shots.pair .phone { border-width: 6px; border-radius: 32px; }
+/* Alternate the side of the picture. */
+.feature:nth-of-type(odd) .feature-shots { order: -1; }
+
+.palettes, .private { padding: 56px 0; border-top: 1px solid var(--line); }
+.palettes p, .private p { max-width: 40em; }
+.widgets.six { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 28px; font-weight: 500; text-align: center; }
+.widgets.six picture { margin-bottom: 8px; }
+.private { padding-bottom: 0; }
+
+/* Guide. */
+.doc { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 56px; }
+.toc { position: sticky; top: 24px; align-self: start; font-size: 16px; }
+.toc p { margin: 0 0 8px; color: var(--muted); font-weight: 500; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 6px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.prose { max-width: 68ch; min-width: 0; }
+.prose h1 { font-size: 2.6rem; }
+.prose section { margin-bottom: 3.5rem; scroll-margin-top: 24px; }
+.prose li { margin: 0.4em 0; }
+.prose pre { background: var(--card); border-radius: 18px; padding: 16px 20px; overflow-x: auto; }
+.prose pre code { overflow-wrap: normal; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; }
+th, td { text-align: left; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; }
+.beside { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 32px; align-items: start; }
+.beside .phone { border-width: 6px; border-radius: 34px; }
+
+@media (max-width: 800px) {
+  .hero, .feature, .doc, .beside { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .hero { padding-bottom: 48px; }
+  .hero .phone, .beside .phone { margin-inline: auto; }
+  .feature:nth-of-type(odd) .feature-shots { order: 0; }
+  .feature-shots.pair { grid-template-columns: minmax(0, 260px); justify-content: center; }
+  .toc { position: static; }
+  .toc ol { display: flex; flex-wrap: wrap; gap: 0 20px; }
+}
+
+@media (max-width: 560px) {
+  .widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .widgets.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

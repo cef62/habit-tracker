@@ -27,3 +27,8 @@ signing.properties
 *.p12
 *.pem
 .env
+
+# Website
+node_modules/
+site/dist/
+site/.astro/

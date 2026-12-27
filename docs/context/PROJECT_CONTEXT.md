@@ -37,6 +37,12 @@ receivers draw the same widget (`CounterWidgets`). An update must never add or r
 lost (ADR 0004). Widget tests must let time pass on the main looper (`idleFor`), and use `HostedWidget`, the
 framework's own host: Robolectric's picks no size.
 
+## Website
+
+`site/` is a static Astro site (Home and Guide) in the style of hop and velo, at https://cef62.github.io/habit-tracker/
+(ADR 0006). It describes the app as it is, so a change to what users see changes the site too. Its pictures are drawn by
+the test class `SiteScreens`, which is skipped without `SITE_SCREENS`; `site/README.md` has the commands.
+
 ## Commands
 
 | Task | Command |
@@ -46,9 +52,11 @@ framework's own host: Robolectric's picks no size.
 | Format Kotlin | `./gradlew ktlintFormat` |
 | Debug APK | `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk` |
 | Install on a phone (USB debugging on) | `./gradlew installDebug` |
+| Website, locally | `cd site && pnpm install && pnpm dev` |
 | Docs and retro shape | `scripts/check-docs.sh` |
 
 `.github/workflows/ci.yml` runs the gate on every PR. `.github/workflows/pr-retro.yml` checks the docs shape and fails a PR whose body has no `## Retro` section.
+`.github/workflows/pages.yml` builds the website on PRs that touch it, and publishes it from `main`.
 
 ## Conventions
 
